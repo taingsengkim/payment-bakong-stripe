@@ -8,16 +8,15 @@ export class ApiError extends Error {
   }
 }
 
-async function send(path, { method = "GET", json, file, signal } = {}) {
+async function send(path, { method = "GET", json, signal } = {}) {
   const token = getToken();
   const headers = {};
   if (token) headers.Authorization = "Bearer " + token;
   if (json) headers["Content-Type"] = "application/json";
-  if (file) headers["Content-Type"] = file.type;
   let response;
   try {
     response = await fetch("/api" + path, {
-      method, headers, signal, cache: "no-store", body: json ? JSON.stringify(json) : file,
+      method, headers, signal, cache: "no-store", body: json && JSON.stringify(json),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -44,9 +43,8 @@ export const getProfile = ({ signal }) => request("/shop/me", { signal });
 export const getProducts = ({ signal }) => request("/shop/products", { signal });
 export const getProduct = (productId, signal) => request("/shop/products/" + id(productId), { signal });
 export const createProduct = (json) => request("/shop/products", { method: "POST", json });
-export const uploadPhoto = (productId, file) =>
-  request("/shop/products/" + id(productId) + "/image", { method: "PUT", file });
-export const deletePhoto = (productId) => send("/shop/products/" + id(productId) + "/image", { method: "DELETE" });
+export const setImage = (productId, imageUrl) =>
+  request("/shop/products/" + id(productId) + "/image", { method: "PUT", json: { imageUrl } });
 export const placeOrder = (items) => request("/shop/orders", { method: "POST", json: { items } });
 
 export const getOrder = (orderId, signal) => request("/payments/checkout/" + id(orderId), { signal });

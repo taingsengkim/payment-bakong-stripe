@@ -142,7 +142,7 @@ The website in `checkout/` uses React with React Router for pages, TanStack Quer
 - `src/hooks/` loads products, the profile and the checkout. `src/context/` holds the cart.
 - `src/lib/` has the API client, sign-in, session and formatting helpers.
 - `src/locales/` has the English and Khmer texts. Khmer uses the Kantumruy Pro font. Add new text to both files.
-- `public/images/products/` has the default product images. Spring links to them until an admin uploads a photo. Photo sources and licenses are in `public/images/credits.txt`.
+- `public/images/products/` has the default product images. Spring links to them until an admin changes them. Photo sources and licenses are in `public/images/credits.txt`.
 
 **View profile** in the account menu opens the profile page in the IAM dashboard.
 
@@ -168,19 +168,19 @@ Authorization: Bearer <access token>
 
 Stripe needs an order total of at least USD 0.50.
 
-### Product photos
+### Product images
 
-Sign in with an account that has the `ADMIN` role in IAM and choose **Add photo** on a product. JPG, PNG and WebP files up to 5 MB are accepted. The service checks the role in the access token, resizes the photo to at most 1200 pixels, removes camera metadata and stores it as WebP in the payment database. It then saves the link in Business Service (`PUT /api/products/{id}/image-url`), which returns it as `imageUrl` with the product. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
+Products use image links. The service does not store image files. Sign in with an account that has the `ADMIN` role, choose the image button on a product and paste a link that starts with `https://`. Business Service saves it in `product_image_url` and returns it as `imageUrl`. New products can include `imageUrl` too. Use images that you have permission to show.
 
-| Method | Route | Access |
-|---|---|---|
-| GET | /api/shop/products/{product_id}/image | Public |
-| PUT | /api/shop/products/{product_id}/image | Admin. Send the file as the request body. |
-| DELETE | /api/shop/products/{product_id}/image | Admin |
+```http
+PUT /api/shop/products/<product id>/image
+Content-Type: application/json
+Authorization: Bearer <access token>
 
-```powershell
-Invoke-RestMethod http://127.0.0.1:8001/api/shop/products/<product id>/image -Method Put -InFile photo.jpg -ContentType image/jpeg -Headers @{ Authorization = "Bearer <access token>" }
+{"imageUrl":"https://example.com/airpods.png"}
 ```
+
+Send `null` to remove the image. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
 
 ### Local webhook forwarding with Docker
 

@@ -3,12 +3,11 @@ from typing import Annotated
 from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.auth import AccessToken, is_product_admin, product_admin
-from app.dependencies import Config, Session
+from app.auth import AccessToken, is_product_admin, picture_url, product_admin
+from app.dependencies import Config
 from app.schemas.orders import OrderTotal
-from app.services import product_images
 
 router = APIRouter(prefix="/api/shop", tags=["Storefront"])
 ProductAdmin = Annotated[str, Depends(product_admin)]
@@ -32,15 +31,23 @@ class Product(BaseModel):
     imageUrl: str | None = None
 
 
+# The same rule as Business Service: an http(s) address, or a path on this site.
+ImageUrl = Annotated[str, StringConstraints(
+    strip_whitespace=True, max_length=500, pattern=r"^(https?://\S+|/[^/\s]\S*)$"
+)]
+
+
 class NewProduct(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=255, examples=["AirPods Pro"])
     price: Decimal = Field(gt=0, le=Decimal("999999.99"), decimal_places=2, examples=["249.00"])
     businessId: UUID | None = Field(default=None, examples=[None], description="Defaults to the ISTAD business.")
+    imageUrl: ImageUrl | None = Field(default=None, examples=["https://example.com/airpods.png"])
 
 
-class ProductImageLink(BaseModel):
-    imageUrl: str
+class ProductImage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    imageUrl: ImageUrl | None = Field(description="A web address or store path. Use null to remove the image.")
 
 
 class Customer(BaseModel):
@@ -50,6 +57,7 @@ class Customer(BaseModel):
     familyName: str | None
     email: str | None
     productAdmin: bool = False
+    pictureUrl: str | None = None
 
 
 class CartItem(BaseModel):
@@ -148,8 +156,11 @@ async def create_product(
     body: NewProduct, request: Request, settings: Config, token: ProductAdmin
 ) -> Product:
     """Create a product in the Business Service. Requires the ADMIN role."""
-    return await call(request, "POST", settings.product_service_url + "/api/products",
-                      json=body.model_dump(mode="json"), headers=auth(token))
+    product = await call(request, "POST", settings.product_service_url + "/api/products",
+                         json=body.model_dump(mode="json", exclude={"imageUrl"}), headers=auth(token))
+    if body.imageUrl:
+        product = await save_image_url(request, settings, product["id"], body.imageUrl, token)
+    return product
 
 
 @router.get("/products/{product_id}")
@@ -157,53 +168,25 @@ async def product(product_id: UUID, request: Request, settings: Config) -> Produ
     return await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
 
 
-async def set_image_url(request: Request, product_id: UUID, url: str | None, token: str) -> None:
-    """Business Service owns the product, so it keeps the link. This service keeps the photo file."""
-    base = request.app.state.settings.product_service_url
-    await call(request, "PUT", f"{base}/api/products/{product_id}/image-url",
-               json={"imageUrl": url}, headers=auth(token))
+async def save_image_url(request: Request, settings: Config, product_id: UUID | str, url: str | None, token: str):
+    return await call(request, "PUT", f"{settings.product_service_url}/api/products/{product_id}/image-url",
+                      json={"imageUrl": url}, headers=auth(token))
 
 
-IMAGE_UPLOAD = {"requestBody": {"required": True, "content": {
-    media_type: {"schema": {"type": "string", "format": "binary"}}
-    for media_type in ("image/jpeg", "image/png", "image/webp")
-}}}
-
-
-@router.put("/products/{product_id}/image", openapi_extra=IMAGE_UPLOAD)
-async def upload_product_image(
-    product_id: UUID, request: Request, settings: Config, session: Session, token: ProductAdmin
-) -> ProductImageLink:
-    """Add or replace a product photo. Send the JPG, PNG or WebP file (up to 5 MB) as the request body."""
-    content = await product_images.read_upload(request)
-    await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
-    url = await product_images.save_image(session, product_id, content)
-    await set_image_url(request, product_id, url, token)
-    return ProductImageLink(imageUrl=url)
-
-
-@router.delete("/products/{product_id}/image", status_code=204)
-async def remove_product_image(
-    product_id: UUID, request: Request, session: Session, token: ProductAdmin
-) -> None:
-    # Remove the link first, so the store never points to a missing photo.
-    await set_image_url(request, product_id, None, token)
-    await product_images.delete_image(session, product_id)
-
-
-@router.get("/products/{product_id}/image", response_class=Response,
-            responses={200: {"content": {"image/webp": {}}}})
-async def product_image(product_id: UUID, session: Session) -> Response:
-    return Response(
-        await product_images.load_image(session, product_id), media_type="image/webp",
-        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
-    )
+@router.put("/products/{product_id}/image")
+async def set_product_image(
+    product_id: UUID, body: ProductImage, request: Request, settings: Config, token: ProductAdmin
+) -> Product:
+    """Set, change or remove a product's image link. Requires the ADMIN role."""
+    return await save_image_url(request, settings, product_id, body.imageUrl, token)
 
 
 @router.get("/me")
 async def profile(request: Request, settings: Config, token: AccessToken) -> Customer:
     data = await call(request, "GET", settings.customer_service_url + "/api/customers/me", headers=auth(token))
-    return Customer.model_validate({**data, "productAdmin": is_product_admin(request)})
+    return Customer.model_validate({
+        **data, "productAdmin": is_product_admin(request), "pictureUrl": picture_url(request)
+    })
 
 
 @router.post("/orders", status_code=201)

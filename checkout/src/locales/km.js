@@ -19,10 +19,12 @@ export default {
   signInToOrder: "ចូលគណនីដើម្បីបញ្ជាទិញ", cartKept: "ទំនិញក្នុងកន្ត្រកនឹងនៅដដែល ពេលអ្នកចូលគណនី។",
 
   addProduct: "បន្ថែមទំនិញ", addProductTitle: "បន្ថែមទំនិញថ្មី", added: (name) => "បានបន្ថែម " + name + "។",
-  photoNotSaved: "មិនអាចរក្សាទុករូបភាពបានទេ។", name: "ឈ្មោះ", price: "តម្លៃ (USD)", photoOptional: "រូបភាព (មិនចាំបាច់)",
+  name: "ឈ្មោះ", price: "តម្លៃ (USD)",
   adding: "កំពុងបន្ថែម…", cancel: "បោះបង់", addPhoto: "បន្ថែមរូបភាព", changePhoto: "ប្ដូររូបភាព", removePhoto: "លុបរូបភាព",
   photoOf: (action, name) => action + " " + name, saving: "កំពុងរក្សាទុក…", removePhotoTitle: "លុបរូបភាព?",
   removePhotoText: (name) => name + " នឹងបង្ហាញរូបជំនួស រហូតដល់អ្នកបន្ថែមរូបភាពថ្មី។",
+  imageLink: "តំណរូបភាព", imageLinkOptional: "តំណរូបភាព (មិនចាំបាច់)", imagePreview: "រូបភាពមើលជាមុន", save: "រក្សាទុក",
+  imageLinkHelp: "សូមបញ្ចូលតំណដែលចាប់ផ្ដើមដោយ https://", imageLinkFailed: "តំណនេះមិនអាចបើកជារូបភាពបានទេ។",
 
   signInTitle: "សូមចូលគណនីដើម្បីបន្ត", signInText: "ប្រើគណនី ISTAD របស់អ្នក ដើម្បីបញ្ជាទិញ និងទូទាត់។",
   signInWith: "ចូលដោយប្រើគណនី ISTAD",
@@ -76,9 +78,6 @@ export default {
     "Unable to confirm payment. Check your connection and try again.": "មិនអាចបញ្ជាក់ការទូទាត់បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្ដងទៀត។",
     "Stripe could not load. Check your connection and reload the page.": "មិនអាចផ្ទុក Stripe បានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយផ្ទុកទំព័រឡើងវិញ។",
     "Stripe requires a valid USD amount from $0.50 to $999,999.99.": "Stripe ទទួលយកចំនួនពី $0.50 ដល់ $999,999.99។",
-    "The image must be 5 MB or smaller.": "រូបភាពត្រូវមានទំហំមិនលើស 5 MB។",
-    "Upload a valid JPG, PNG or WebP image.": "សូមបញ្ចូលរូបភាព JPG, PNG ឬ WebP ដែលត្រឹមត្រូវ។",
-    "The image dimensions are too large.": "វិមាត្ររូបភាពធំពេក។",
     "Business Service is unreachable. Check that it is running.": "មិនអាចភ្ជាប់ទៅ Business Service បានទេ។ សូមពិនិត្យថាវាកំពុងដំណើរការ។",
     "Customer Service is unreachable. Check that it is running.": "មិនអាចភ្ជាប់ទៅ Customer Service បានទេ។ សូមពិនិត្យថាវាកំពុងដំណើរការ។",
     "Order Service is unreachable. Check that it is running.": "មិនអាចភ្ជាប់ទៅ Order Service បានទេ។ សូមពិនិត្យថាវាកំពុងដំណើរការ។",

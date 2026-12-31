@@ -53,6 +53,7 @@ async def verified_token(
         raise HTTPException(401, "Sign in to continue.")
     claims = await request.app.state.identity.verify(credentials.credentials)
     request.state.roles = claims.get("roles") or []
+    request.state.picture = claims.get("picture")
     return credentials.credentials
 
 
@@ -61,6 +62,12 @@ AccessToken = Annotated[str, Depends(verified_token)]
 
 def is_product_admin(request: Request) -> bool:
     return request.app.state.settings.product_admin_role in getattr(request.state, "roles", [])
+
+
+def picture_url(request: Request) -> str | None:
+    """The profile picture that IAM includes in the access token."""
+    picture = getattr(request.state, "picture", None)
+    return picture if isinstance(picture, str) and picture.startswith(("https://", "http://")) else None
 
 
 async def product_admin(request: Request, token: AccessToken) -> str:

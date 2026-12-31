@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createProduct, deletePhoto, getProduct, getProducts, uploadPhoto } from "../lib/api";
+import { createProduct, getProduct, getProducts, setImage } from "../lib/api";
 
 const key = ["products"];
 
@@ -19,17 +19,5 @@ function useProductMutation(mutationFn) {
   return useMutation({ mutationFn, onSuccess: () => client.invalidateQueries({ queryKey: key }) });
 }
 
-export const useSavePhoto = () => useProductMutation(({ productId, file }) => uploadPhoto(productId, file));
-export const useDeletePhoto = () => useProductMutation(({ productId }) => deletePhoto(productId));
-
-/** Creates the product, then its photo. A failed photo is reported without repeating the product. */
-export const useAddProduct = () => useProductMutation(async ({ name, price, photo }) => {
-  const product = await createProduct({ name, price });
-  if (!photo) return { product };
-  try {
-    await uploadPhoto(product.id, photo);
-    return { product };
-  } catch (error) {
-    return { product, photoError: error.message };
-  }
-});
+export const useAddProduct = () => useProductMutation(createProduct);
+export const useSetImage = () => useProductMutation(({ productId, imageUrl }) => setImage(productId, imageUrl));

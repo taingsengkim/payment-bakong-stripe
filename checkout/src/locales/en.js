@@ -19,10 +19,12 @@ export default {
   signInToOrder: "Sign in to place order", cartKept: "Your cart is kept while you sign in.",
 
   addProduct: "Add product", addProductTitle: "Add a product", added: (name) => name + " was added.",
-  photoNotSaved: "Its photo was not saved.", name: "Name", price: "Price (USD)", photoOptional: "Photo (optional)",
-  adding: "Adding…", cancel: "Cancel", addPhoto: "Add photo", changePhoto: "Change photo", removePhoto: "Remove photo",
-  photoOf: (action, name) => action + " of " + name, saving: "Saving…", removePhotoTitle: "Remove photo?",
-  removePhotoText: (name) => name + " will show a placeholder until you add another photo.",
+  name: "Name", price: "Price (USD)",
+  adding: "Adding…", cancel: "Cancel", addPhoto: "Add image", changePhoto: "Change image", removePhoto: "Remove image",
+  photoOf: (action, name) => action + " of " + name, saving: "Saving…", removePhotoTitle: "Remove image?",
+  removePhotoText: (name) => name + " will show a placeholder until you add another image.",
+  imageLink: "Image link", imageLinkOptional: "Image link (optional)", imagePreview: "Image preview", save: "Save",
+  imageLinkHelp: "Enter a link that starts with https://", imageLinkFailed: "This link does not open as an image.",
 
   signInTitle: "Sign in to continue", signInText: "Use your ISTAD account to place an order and pay.",
   signInWith: "Sign in with ISTAD",

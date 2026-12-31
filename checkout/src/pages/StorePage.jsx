@@ -41,8 +41,7 @@ export default function StorePage() {
         )}
       </div>
       {error && <ErrorMessage>{error.message}</ErrorMessage>}
-      {added && <p className="notice" role="status">{t.added(added.product.name)}</p>}
-      {added?.photoError && <><p role="alert">{t.photoNotSaved}</p><ErrorMessage>{added.photoError}</ErrorMessage></>}
+      {added && <p className="notice" role="status">{t.added(added.name)}</p>}
       {!matches.length && (
         <p className="no-match">{query ? t.noMatch(search.trim()) : t.noProducts}</p>
       )}
