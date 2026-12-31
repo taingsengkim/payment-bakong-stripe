@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+.idea/
+qr.png
+*.pyc
+demo.png
+checkout/node_modules/
+checkout/dist/
+.env.*
+!.env.example

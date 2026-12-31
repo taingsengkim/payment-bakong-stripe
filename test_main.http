@@ -1,0 +1,21 @@
+@base = http://127.0.0.1:8001
+@orderId = 00000000-0000-0000-0000-000000000001
+
+### Generate a standalone QR
+POST {{base}}/generate-qr
+Content-Type: application/json
+
+{"account_id":"shop@bank","amount":100,"currency":"KHR","bill_number":"DEMO001"}
+
+### Create a payment for a pending Spring order
+# @name create
+POST {{base}}/api/payments
+Content-Type: application/json
+
+{"order_id":"{{orderId}}","method":"BAKONG"}
+
+### Download that payment's QR
+GET {{base}}/api/payments/{{create.response.body.$.id}}/qr
+
+### Check its status
+GET {{base}}/api/payments/{{create.response.body.$.id}}

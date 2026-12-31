@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!main.py
+!app/
+!app/**/*.py
+!khqr/
+!khqr/*.py
+!checkout/
+!checkout/package.json
+!checkout/package-lock.json
+!checkout/vite.config.js
+!checkout/index.html
+!checkout/src/
+!checkout/src/**

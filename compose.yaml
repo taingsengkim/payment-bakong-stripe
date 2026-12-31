@@ -1,0 +1,45 @@
+services:
+  payment:
+    build: .
+    environment:
+      ORDER_PAYMENT_SECRET: ${ORDER_PAYMENT_SECRET:-}
+      IAM_ISSUER: ${IAM_ISSUER:-http://localhost:39000}
+      IAM_URL: http://host.docker.internal:39000
+      PRODUCT_SERVICE_URL: http://host.docker.internal:9090
+      CUSTOMER_SERVICE_URL: http://host.docker.internal:9091
+      STRIPE_DIAGNOSTICS: ${STRIPE_DIAGNOSTICS:-true}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      CHECKOUT_URL: ${CHECKOUT_URL:-http://127.0.0.1:8001/checkout/}
+      CHECKOUT_DEMO: ${CHECKOUT_DEMO:-true}
+      DATABASE_URL: postgresql+psycopg://payments:payments@postgres:5432/payments
+      ORDER_SERVICE_URL: ${CONTAINER_ORDER_SERVICE_URL:-http://host.docker.internal:9092}
+      BAKONG_API_URL: ${BAKONG_API_URL:-https://api-bakong.nbc.gov.kh}
+      BAKONG_ACCESS_TOKEN: ${BAKONG_ACCESS_TOKEN:-}
+      BAKONG_ACCOUNT_ID: ${BAKONG_ACCOUNT_ID:-}
+      BAKONG_DIAGNOSTICS: ${BAKONG_DIAGNOSTICS:-true}
+      BAKONG_EMAIL: ${BAKONG_EMAIL:-}
+    ports:
+      - "127.0.0.1:${PAYMENT_PORT:-8001}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: payments
+      POSTGRES_PASSWORD: payments
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payments -d payments"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - payment_data:/var/lib/postgresql
+
+volumes:
+  payment_data:

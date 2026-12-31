@@ -1,0 +1,166 @@
+# Payment Service Ã‚· Bakong KHQR
+
+## Docker Compose
+
+Start Docker Desktop and run the following commands in PowerShell.
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up -d --build --wait
+```
+
+Open http://127.0.0.1:8001/docs. Compose starts the API and a persistent PostgreSQL database. It uses the service name postgres inside the Docker network and connects to the host's Spring Order Service on port 9092. Set CONTAINER_ORDER_SERVICE_URL to override that address. The API uses port 8001 so it can run alongside the local Python server on port 8000.
+
+Set the Bakong token, registered email and receiving account in .env. Keep this file private. After changes, run `docker compose up -d` to apply the new environment. The example database credentials are for local development.
+
+## Local Python setup
+
+Run these commands from the project directory in PowerShell. Use Python 3.13 and uv.
+
+```powershell
+uv sync
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+uv run python run.py
+```
+
+Open http://127.0.0.1:8000/docs. The QR generator works independently of PostgreSQL. Set the Bakong API URL, account ID, token and registered email in .env. Use credentials for the same environment. The renewed token stays in memory until the service restarts.
+
+For stored payments, start Docker Desktop and run `docker compose up -d postgres`. Set DATABASE_URL in .env to the value from .env.example and restart the service. On Windows, if the binary driver is blocked, use the installed PostgreSQL client libraries before starting the server.
+
+```powershell
+$env:PATH = "C:/Program Files/PostgreSQL/18/bin;$env:PATH"
+$env:PSYCOPG_IMPL = "python"
+uv run python run.py
+```
+
+## Bakong Open API · Section A
+
+Open [Swagger on port 8001](http://127.0.0.1:8001/docs) or [the local Python server](http://127.0.0.1:8000/docs). Expand **Bakong diagnostics** to try the ten POST operations. Each local `/api/bakong/<name>` calls the corresponding Bakong `/v1/<name>` through the async httpx client. The payment routes have their own group.
+
+| # | POST under /api/bakong/ | Request body |
+|---|---|---|
+| 1 | renew_token | No body. Set BAKONG_EMAIL on the server. |
+| 2 | generate_deeplink_by_qr | `{"qr":"<KHQR text>"}` with optional sourceInfo |
+| 3 | check_transaction_by_md5 | `{"md5":"<32 hex digits>"}` |
+| 4 | check_transaction_by_hash | `{"hash":"<64 hex digits>"}` |
+| 5 | check_transaction_by_short_hash | `{"hash":"8465d722","amount":1.25,"currency":"USD"}` |
+| 6 | check_bakong_account | `{"accountId":"shop@bank"}` |
+| 7 | check_transaction_by_instruction_ref | `{"instructionRef":"00001234"}` |
+| 8 | check_transaction_by_external_ref | `{"externalRef":"DEV123456ZTH"}` |
+| 9 | check_transaction_by_md5_list | `["<MD5 1>","<MD5 2>"]` |
+| 10 | check_transaction_by_hash_list | `["<full hash 1>","<full hash 2>"]` |
+
+Use your own values. The list endpoints accept 1â€“50 strings per call. For a quick test, generate a QR, copy the `X-KHQR-MD5` response header and paste it into operation 3. A lookup before payment can return `responseCode: 1` with `errorCode: 1` for a missing transaction. The diagnostics only query Bakong. Use the payment status route to verify and record a payment.
+
+The local launch commands enable diagnostics. Set `BAKONG_DIAGNOSTICS=false` in .env for Docker or in the shell before running `run.py` to disable the group. The registered email and access token stay on the server. An authenticated request that receives HTTP 401 triggers a renewal and one retry.
+
+The service counts up to 100 outgoing Bakong requests per Cambodia calendar day, including retries and renewals. With PostgreSQL, the limit is shared by instances using that database. Without a database, the counter is local to each process and resets on restart. Bakong may also enforce its own limits.
+
+## Test the QR generator
+
+```powershell
+$body = @{ account_id = "shop@bank"; currency = "KHR"; amount = 100; bill_number = "DEMO001" } | ConvertTo-Json
+$response = Invoke-WebRequest http://127.0.0.1:8000/generate-qr -Method Post -ContentType application/json -Body $body -OutFile demo.png -PassThru
+$response.Headers["X-KHQR-MD5"]
+```
+
+For the Compose API, use port 8001 in the example above. Use a registered receiving account for a real bank test. Each QR expires after five minutes. USD supports two decimal places and KHR requires a whole number. The generator encodes TLV fields, appends CRC-16/CCITT-FALSE and computes MD5 over the complete string. The MD5 identifies the lookup. A successful payment also requires the correct receiver, currency and amount.
+
+## Payment requests
+
+Run the Spring Order Service on port 9092 or set ORDER_SERVICE_URL. Its GET /api/orders/{id} returns price, currency and orderStatus. The order must already exist and be PENDING. Set orders.currency on Spring for the shop's currency. It defaults to USD.
+
+```http
+POST /api/payments
+Content-Type: application/json
+
+{"order_id":"<order UUID>","method":"BAKONG"}
+
+GET /api/payments/<payment id>/qr
+GET /api/payments/<payment id>
+
+POST /api/payments/check-batch
+Content-Type: application/json
+
+{"payment_ids":["<payment id>","<another payment id>"]}
+```
+
+The service checks pending payments at most once per minute until expiry. The first status request at or after expiry performs a final check. Use batches of up to 50 to conserve the 100 daily requests. The diagnostic GET /check-md5?md5=<digest> calls Bakong directly and does not change stored payments.
+
+## Project structure
+
+- `app/main.py` starts the service, manages shared resources and registers routers.
+- `app/routers/` defines the HTTP endpoints and PNG responses.
+- `app/schemas/` contains Pydantic models for API requests, responses and upstream data.
+- `app/services/payments.py` creates payments and checks their status, including batch verification.
+- `app/clients/` contains separate Bakong, Stripe and Spring Order Service clients.
+- `app/models/payments.py` defines the PostgreSQL table. `app/database.py` manages the engine and session factory.
+- `app/config.py` reads environment settings. `app/dependencies.py` supplies request-scoped sessions and shared clients.
+- `khqr/` contains the QR encoder, CRC, MD5 and PNG generation.
+
+The ten Bakong methods are in `app/clients/bakong.py`. Spring order creation, JWT verification and updating the Spring order after payment belong to Part 3.
+
+## Stripe test checkout
+
+Use [the local checkout](http://127.0.0.1:8001/checkout/?order_id=demo-order) after running `docker compose up -d --build --wait`. The demo order uses a server-side total of USD 12.50. Use a fresh ID such as `demo-order-2` for a second test. Set `CHECKOUT_DEMO=false` for real Spring orders. The browser sends the order ID and payment method only.
+
+Set `STRIPE_SECRET_KEY` (sk_test_ or rk_test_), `STRIPE_PUBLISHABLE_KEY` (pk_test_) and `STRIPE_WEBHOOK_SECRET` (whsec_) in the private .env file, then recreate the payment container. Use the same sandbox for all three. The signing secret must match the webhook delivery source. Keep the secret key and signing secret on the server.
+
+```http
+POST /api/payments
+Content-Type: application/json
+
+{"order_id":"demo-order","method":"STRIPE","ui_mode":"elements"}
+```
+
+The Stripe client uses API version 2026-03-25.dahlia. For local webhook forwarding, run the following with an authenticated Stripe CLI and use the signing secret from its output.
+
+```powershell
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to http://127.0.0.1:8001/api/payments/webhooks/stripe
+```
+
+The webhook checks the signature over the raw request body and matches the session, order, currency and amount. Only a paid event settles a payment. Use GET /api/payments/{id} to read its status. A declined card can retry in the open session. POST /api/payments/{id}/cancel expires an open Stripe session before permitting another attempt.
+
+| Mode | Page owner | Customization | Use |
+|---|---|---|---|
+| hosted_page | Stripe | Branding and settings | Redirect to a ready-made checkout |
+| embedded_page | Your website embeds Stripe Checkout | Branding and surrounding page | Show the full checkout within the site |
+| form | Your website embeds CheckoutForm | Form appearance and surrounding page | Place the payment form next to your own summary |
+| elements | Your website arranges individual Stripe Elements | Layout, styling and submit flow | Combine Bakong and Stripe on one custom page |
+
+The last three modes are available from the checkout selector. Elements is the default. Use Stripe test cards with a future expiration date and any three-digit CVC.
+
+- 4242 4242 4242 4242 for success.
+- 4000 0000 0000 0002 for a decline.
+- 4000 0025 0000 3155 for authentication.
+
+[Stripe test cards](https://docs.stripe.com/testing) · [Checkout modes](https://docs.stripe.com/changelog/dahlia/2026-03-25/updates-available-checkout-session-ui-modes)
+
+## Stripe sandbox endpoints
+
+In [Swagger](http://127.0.0.1:8001/docs), expand **Stripe sandbox**. The local launch commands enable these endpoints. Set `STRIPE_DIAGNOSTICS=false` in Compose or the shell before starting the service to hide the group. Only Stripe test keys are accepted.
+
+```http
+POST /stripe/checkout-sessions
+Content-Type: application/json
+
+{"order_id":"demo-order-2","ui_mode":"elements"}
+```
+
+This uses the same order lookup and duplicate-payment protection as POST /api/payments. It returns a local payment `id`, a Stripe `stripe_session_id` beginning with `cs_test_`, and the client secret for mounting the checkout. Use a fresh demo order ID to try another mode.
+
+| Method | Route | Purpose |
+|---|---|---|
+| GET | /stripe/checkout-sessions | List sessions |
+| GET | /stripe/checkout-sessions/{session_id} | Inspect the Stripe session and payment status |
+| GET | /stripe/checkout-sessions/{session_id}/line-items | List the items in that session |
+| GET | /stripe/payment-intents | List Payment Intents, optionally by customer |
+| GET | /stripe/payment-intents/{payment_intent_id} | Inspect a Payment Intent |
+| GET | /stripe/payment-intents/{payment_intent_id}/refunds | List refunds |
+| GET | /stripe/customers/{customer_id} | Inspect a customer |
+| GET | /stripe/customers/{customer_id}/payment-methods | List saved card brands and last four digits |
+| GET | /stripe/products | List products |
+| GET | /stripe/prices | List prices |
+| GET | /stripe/setup-intents/{setup_intent_id} | Inspect a Setup Intent |
+
+List routes accept `limit` (1–100) and `starting_after`. Stripe amounts use minor units, so USD 12.50 appears as 1250. Use the local ID with GET /api/payments/{id} to see the status recorded by the webhook. Stripe lookup responses omit client secrets and never update the stored payment.
