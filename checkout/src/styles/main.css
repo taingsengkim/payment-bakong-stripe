@@ -47,7 +47,7 @@ button:disabled, select:disabled { cursor: default; opacity: .55; }
 .quiet { padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px; background: white; font-size: 14px; }
 .quiet:hover:enabled { border-color: #9fb0d8; }
 .danger { color: #a3202f; }
-.back { margin-bottom: 14px; padding: 6px 0; color: var(--primary); }
+.back { display: inline-block; margin-bottom: 14px; padding: 6px 0; font-weight: 600; text-decoration: none; }
 .button-link { display: inline-block; margin-top: 24px; padding: 13px 22px; border-radius: 11px; color: white; background: var(--primary); font-weight: 600; text-decoration: none; }
 .button-link:hover { background: var(--primary-dark); }
 label { font-size: 15px; font-weight: 550; }
@@ -70,7 +70,7 @@ select { padding: 9px 10px; border: 1px solid #c6ceda; border-radius: 9px; backg
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 18px; }
 .card { display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--border); border-radius: 18px; background: white; }
 .card > .primary { padding-block: 11px; font-size: 15px; }
-.card-open { display: grid; flex: 1; align-content: start; padding: 0 0 14px; text-align: left; font-weight: 400; }
+.card-open { color: inherit; text-decoration: none; display: grid; flex: 1; align-content: start; padding: 0 0 14px; text-align: left; font-weight: 400; }
 .card-open strong { margin: 14px 4px 0; font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .card-open:hover strong { color: var(--primary); }
 .card-open .price { margin: 3px 4px 0; }
@@ -81,6 +81,8 @@ select { padding: 9px 10px; border: 1px solid #c6ceda; border-radius: 9px; backg
 .thumb { width: 54px; flex-shrink: 0; border-radius: 9px; }
 .photo-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .photo-controls .quiet { flex: 1; }
+.photo-controls [role="alert"] { flex-basis: 100%; margin: 0; font-size: 14px; }
+header > [role="alert"] { margin: 0; }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; padding: 24px; border: 1px solid var(--border); border-radius: 20px; background: white; }
 .detail-text { align-self: center; }
 .detail .price { margin: 10px 0 24px; font-size: 26px; }

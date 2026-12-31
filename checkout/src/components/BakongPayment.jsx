@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { money, loadQr } from "./api";
+import { useEffect, useState } from "react";
+import { getQrImage } from "../lib/api";
+import { money } from "../lib/format";
 
 function KhqrCard({ payment, children }) {
   const riel = payment.currency === "KHR";
@@ -33,10 +34,10 @@ export default function BakongPayment({ payment, onExpiry }) {
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl;
-    if (!imageError) loadQr(payment.id, controller.signal).then(url => {
-      objectUrl = url;
-      if (controller.signal.aborted) URL.revokeObjectURL(url);
-      else setImage(url);
+    if (!imageError) getQrImage(payment.id, controller.signal).then((blob) => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(blob);
+      setImage(objectUrl);
     }).catch(() => {if (!controller.signal.aborted) setImageError(true);});
     return () => {
       controller.abort();
@@ -55,7 +56,7 @@ export default function BakongPayment({ payment, onExpiry }) {
   if (!seconds) return <p role="status">QR expired. Checking for a final payment…</p>;
   return (
     <div className="qr">
-      <p>Scan with Bakong or your bank app to pay <strong>{money(payment)}</strong>.</p>
+      <p>Scan with Bakong or your bank app to pay <strong>{money(payment.amount, payment.currency)}</strong>.</p>
       {imageError ? (
         <button onClick={() => setImageError(false)}>Reload QR image</button>
       ) : (

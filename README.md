@@ -124,6 +124,29 @@ Authorization: Bearer <access token>
 
 Set CHECKOUT_DEMO=false to require real Spring orders. For a public deployment also disable the local diagnostics and use a registered HTTPS callback. Bakong requires matching receiver credentials and API environment. The test server is for test accounts.
 
+### Website structure
+
+The website in `checkout/` uses React with React Router for pages, TanStack Query for server data and Vite for builds.
+
+| Page | Address |
+|---|---|
+| Products and cart | /checkout/ |
+| Product details | /checkout/products/{product_id} |
+| Checkout and result | /checkout/orders/{order_id} |
+
+- `src/router.jsx` lists the routes. IAM and Stripe return to `/checkout/`, and its loader opens the right page.
+- `src/pages/` has one component per page and `src/components/` has the shared parts.
+- `src/hooks/` loads products, the profile and the checkout. `src/context/` holds the cart.
+- `src/lib/` has the API client, sign-in, session and formatting helpers.
+
+To work on the website, start the payment service, then run these commands in `checkout/`. Sign-in returns to port 8001, so test signed-in pages there after `docker compose up -d --build`.
+
+```powershell
+npm install
+npm run dev
+npm run lint
+```
+
 ### Add a product
 
 Sign in with an account that has the `ADMIN` role and choose **Add product** in the store, or call the API. The payment service checks the role and forwards the request to `POST /api/products` in the Spring Business Service, which checks it again and saves the product. `businessId` is optional.

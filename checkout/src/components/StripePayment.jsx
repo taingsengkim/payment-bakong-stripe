@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import {
   CheckoutElementsProvider, CheckoutFormProvider, CheckoutForm, ContactDetailsElement, PaymentElement,
   useCheckoutElements, useCheckoutForm,
 } from "@stripe/react-stripe-js/checkout";
-import { money } from "./api";
+import { money } from "../lib/format";
 
 const appearance = {
   theme: "stripe",
@@ -52,7 +52,7 @@ function ElementsPayment({ payment, onComplete, onBusy }) {
       <PaymentElement options={{ layout: "accordion" }} />
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={submitting || !checkout.canConfirm}>
-        {submitting ? "Confirming…" : "Pay " + money(payment)}
+        {submitting ? "Confirming…" : "Pay " + money(payment.amount, payment.currency)}
       </button>
     </form>
   );

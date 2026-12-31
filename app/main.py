@@ -1,8 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi.staticfiles import StaticFiles
-
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -17,6 +15,7 @@ from app.database import database
 from app.routers import bakong, diagnostics, payments, stripe, shop
 from app.auth import Identity
 from app.schemas.common import ErrorResponse, Message
+from app.storefront import Storefront
 
 
 @asynccontextmanager
@@ -68,4 +67,4 @@ if app.state.settings.stripe_diagnostics:
 
 checkout_dir = Path(__file__).resolve().parents[1] / "checkout" / "dist"
 if checkout_dir.is_dir():
-    app.mount("/checkout", StaticFiles(directory=checkout_dir, html=True), name="checkout")
+    app.mount("/checkout", Storefront(directory=checkout_dir, html=True), name="checkout")
