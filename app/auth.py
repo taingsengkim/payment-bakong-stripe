@@ -67,5 +67,5 @@ async def product_admin(request: Request, token: AccessToken) -> str:
     if not token:
         raise HTTPException(401, "Sign in to continue.")
     if not is_product_admin(request):
-        raise HTTPException(403, "Only an administrator can change product images.")
+        raise HTTPException(403, "Only an administrator can manage products.")
     return token

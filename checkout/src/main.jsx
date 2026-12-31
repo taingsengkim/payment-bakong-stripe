@@ -5,7 +5,8 @@ import StripePayment from "./StripePayment";
 import BakongPayment from "./BakongPayment";
 import { ProductPhoto } from "./ProductPhoto";
 import { loadOrderItems } from "./cart";
-import Shop, { Login, SignInReturn } from "./Shop";
+import Shop, { Login, SignInReturn, login } from "./Shop";
+import ProfileMenu from "./ProfileMenu";
 import "./style.css";
 
 const params = new URLSearchParams(location.search);
@@ -238,19 +239,18 @@ function Checkout() {
 function App() {
   const signedIn = Boolean(sessionStorage.getItem("access_token"));
   const demo = orderId?.startsWith("demo-order");
+  const signingIn = params.has("code") || params.has("error");
   return (
     <main>
       <header>
         <a className="brand" href="/checkout/"><span className="logo" aria-hidden="true">I</span>ISTAD</a>
         <span className="title">{orderId ? "Checkout" : "Store"}</span>
         {orderId && <a className="store-link" href="/checkout/">Back to store</a>}
-        {signedIn && <button className="signout" onClick={()=> {
-          sessionStorage.removeItem("access_token");
-          location.assign("/checkout/");
-        }}>Sign out</button>}
+        {signedIn ? <ProfileMenu /> : !signingIn && (
+          <button className="quiet sign-in" onClick={() => login().catch(() => location.assign("/checkout/"))}>Sign in</button>
+        )}
       </header>
-      {params.has("code") || params.has("error") ? <SignInReturn/> :
-        !signedIn && !demo ? <Login/> : orderId ? <Checkout/> : <Shop/>}
+      {signingIn ? <SignInReturn/> : !orderId ? <Shop/> : signedIn || demo ? <Checkout/> : <Login/>}
     </main>
   );
 }

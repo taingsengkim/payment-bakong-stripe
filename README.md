@@ -124,6 +124,20 @@ Authorization: Bearer <access token>
 
 Set CHECKOUT_DEMO=false to require real Spring orders. For a public deployment also disable the local diagnostics and use a registered HTTPS callback. Bakong requires matching receiver credentials and API environment. The test server is for test accounts.
 
+### Add a product
+
+Sign in with an account that has the `ADMIN` role and choose **Add product** in the store, or call the API. The payment service checks the role and forwards the request to `POST /api/products` in the Spring Business Service, which checks it again and saves the product. `businessId` is optional.
+
+```http
+POST /api/shop/products
+Content-Type: application/json
+Authorization: Bearer <access token>
+
+{"name":"AirPods Pro","price":"249.00"}
+```
+
+Stripe needs an order total of at least USD 0.50.
+
 ### Product photos
 
 Sign in with an account that has the `ADMIN` role in IAM and choose **Add photo** on a product. JPG, PNG and WebP files up to 5 MB are accepted. The service checks the role in the access token, resizes the photo to at most 1200 pixels, removes camera metadata and stores it as WebP in the payment database. Product names and prices still come from Spring. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.

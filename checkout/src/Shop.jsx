@@ -2,10 +2,12 @@ import React, {useEffect, useState} from "react";
 import {money, shopRequest} from "./api";
 import {loadCart, saveCart, saveOrderItems} from "./cart";
 import {PhotoControls, ProductPhoto} from "./ProductPhoto";
+import AddProduct from "./AddProduct";
+import {displayName} from "./ProfileMenu";
 
 const encode = bytes => btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 
-async function login() {
+export async function login() {
   const {issuer} = await shopRequest("/config");
   const verifier = encode(crypto.getRandomValues(new Uint8Array(48)));
   const state = crypto.randomUUID();
@@ -21,8 +23,8 @@ async function login() {
 export function Login({error}) {
   const [problem,setProblem] = useState("");
   return <section className="entry">
-    <h1>Sign in to shop</h1>
-    <p>Use your ISTAD account to view products and place an order.</p>
+    <h1>Sign in to continue</h1>
+    <p>Use your ISTAD account to place an order and pay.</p>
     <button className="primary" onClick={() => login().catch(e => setProblem(e.message))}>Sign in with ISTAD</button>
     {(error || problem) && <p role="alert">{error || problem}</p>}
   </section>;
@@ -48,15 +50,25 @@ export function SignInReturn() {
 export default function Shop() {
   const [products,setProducts] = useState([]);
   const [profile,setProfile] = useState(null);
+  const [ready,setReady] = useState(false);
+  const [signedIn,setSignedIn] = useState(() => Boolean(sessionStorage.getItem("access_token")));
   const [cart,setCart] = useState(loadCart);
   const [detailId,setDetailId] = useState(null);
+  const [adding,setAdding] = useState(false);
+  const [notice,setNotice] = useState("");
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   useEffect(() => {
-    Promise.all([shopRequest("/products"), shopRequest("/me")]).then(([items,user]) => {
+    shopRequest("/products").then(items => {
       setProducts(items);
-      setProfile(user);
+      setReady(true);
     }).catch(e => setError(e.message));
+    if (signedIn) shopRequest("/me").then(setProfile).catch(e => {
+      // An expired session continues as a guest. The cart is kept.
+      const active = Boolean(sessionStorage.getItem("access_token"));
+      setSignedIn(active);
+      setError(active ? e.message : "Your session ended. Sign in again to place an order.");
+    });
   }, []);
   useEffect(() => saveCart(cart), [cart]);
   const items = products.filter(p => cart[p.id]);
@@ -69,8 +81,15 @@ export default function Shop() {
   function setPhoto(id,imageUrl) {
     setProducts(old => old.map(p => p.id === id ? {...p,imageUrl} : p));
   }
+  function created(product,photoError) {
+    setProducts(old => [...old,product].sort((a,b) => a.name.localeCompare(b.name)));
+    setAdding(false);
+    setNotice(product.name + " was added.");
+    setError(photoError ? "The product was added, but its photo was not: " + photoError : "");
+  }
   async function view(id) {
     setError("");
+    setNotice("");
     try {
       const fresh = await shopRequest("/products/"+id);
       setProducts(old => old.map(p => p.id === id ? fresh : p));
@@ -82,25 +101,28 @@ export default function Shop() {
     setBusy(true);
     setError("");
     try {
+      if (!signedIn) return await login();
       const order = await shopRequest("/orders", {method:"POST",body:{
         items:items.map(p=>({productId:p.id,quantity:cart[p.id]}))
       }});
       saveOrderItems(order.id, items.map(p=>({...p,quantity:cart[p.id]})));
       saveCart({});
       location.assign("/checkout/?order_id="+encodeURIComponent(order.id));
-    } catch(e) {setError(e.message);setBusy(false);}
+    } catch(e) {
+      setError(e.message);
+      setSignedIn(Boolean(sessionStorage.getItem("access_token")));
+      setBusy(false);
+    }
   }
-  if (!profile && error) {
-    if (!sessionStorage.getItem("access_token")) return <Login error={error}/>;
+  if (!ready && error) {
     return <section className="entry">
       <h1>Store unavailable</h1>
       <p role="alert">{error}</p>
       <button className="primary" onClick={() => location.reload()}>Retry</button>
     </section>;
   }
-  if (!profile) return <p role="status">Loading the store…</p>;
-  const name = [profile.givenName,profile.familyName].filter(Boolean).join(" ") || profile.username;
-  const controls = (p,compact) => profile.productAdmin &&
+  if (!ready) return <p role="status">Loading the store…</p>;
+  const controls = (p,compact) => profile?.productAdmin &&
     <PhotoControls product={p} compact={compact} onChange={setPhoto} onError={setError}/>;
   const add = p => <button className="primary" onClick={()=>change(p.id,1)} disabled={busy || cart[p.id]===99}>
     {cart[p.id] ? `Add another (${cart[p.id]})` : "Add to cart"}
@@ -123,8 +145,16 @@ export default function Shop() {
           </div>
         </article>
       </> : <>
-        <h1>Products</h1>
-        <p className="profile">Signed in as {name}</p>
+        <div className="catalog-head">
+          <div>
+            <h1>Products</h1>
+            <p className="profile">{profile ? "Signed in as " + displayName(profile) : signedIn ? "Loading your profile…" : "Browse freely. Sign in when you are ready to order."}</p>
+          </div>
+          {profile?.productAdmin && !adding &&
+            <button className="quiet" onClick={()=>{setAdding(true);setNotice("");}}>Add product</button>}
+        </div>
+        {adding && <AddProduct onCreated={created} onClose={()=>setAdding(false)}/>}
+        {notice && <p className="notice" role="status">{notice}</p>}
         {!products.length && <p className="muted">No products are available yet.</p>}
         <div className="grid">
           {products.map(p=><article className="card" key={p.id}>
@@ -157,7 +187,8 @@ export default function Shop() {
       </div>)}
       {items.length > 0 && <>
         <div className="line total"><span>Total</span><strong>{money({amount:total,currency:"USD"})}</strong></div>
-        <button className="primary" disabled={busy} onClick={place}>{busy ? "Placing order…" : "Place order"}</button>
+        <button className="primary" disabled={busy} onClick={place}>{!signedIn ? "Sign in to place order" : busy ? "Placing order…" : "Place order"}</button>
+        {!signedIn && <p className="muted">Your cart is kept while you sign in.</p>}
       </>}
     </aside>
     {items.length > 0 && <a className="cart-bar" href="#cart">

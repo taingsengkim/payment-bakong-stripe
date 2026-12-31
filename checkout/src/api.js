@@ -15,6 +15,7 @@ export async function request(path, { method = "GET", body, signal } = {}, prefi
   if (!response.ok || (response.status !== 204 && !payload)) {
     if (response.status === 401) sessionStorage.removeItem("access_token");
     const detail = payload?.detail;
+    if (response.status === 422) throw new Error("Check the values you entered and try again.");
     throw new Error(typeof detail === "string" ? detail : "The payment service is unavailable.");
   }
   return payload;

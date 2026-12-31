@@ -1,4 +1,5 @@
 from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -28,6 +29,13 @@ class Product(BaseModel):
     price: Decimal
     currency: str
     imageUrl: str | None = None
+
+
+class NewProduct(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=255, examples=["AirPods Pro"])
+    price: Decimal = Field(gt=0, le=Decimal("999999.99"), decimal_places=2, examples=["249.00"])
+    businessId: UUID | None = Field(default=None, examples=[None], description="Defaults to the ISTAD business.")
 
 
 class ProductImageLink(BaseModel):
@@ -75,11 +83,15 @@ async def call(request: Request, method: str, url: str, **kwargs):
             if url.endswith("/api/customers/me"):
                 raise HTTPException(404, "Customer Service is missing the profile route.")
             raise HTTPException(404, "Requested resource was not found.")
+        if result.status_code == 405 and url.endswith("/api/products"):
+            raise HTTPException(503, "Restart Business Service to load the create-product endpoint.")
         if result.status_code in (401, 403):
             raise HTTPException(result.status_code, "Your account cannot access this resource.")
         if result.status_code in (400, 409):
             if url.endswith("/oauth2/token"):
                 raise HTTPException(400, "Sign-in expired. Please sign in again.")
+            if url.endswith("/api/products"):
+                raise HTTPException(result.status_code, "Check the product name and price.")
             raise HTTPException(result.status_code, "Check the items in your cart and try again.")
         result.raise_for_status()
         return result.json()
@@ -134,6 +146,15 @@ async def with_images(session, items: list[Product]) -> list[Product]:
 async def products(request: Request, settings: Config, session: Session) -> list[Product]:
     data = await call(request, "GET", settings.product_service_url + "/api/products")
     return await with_images(session, [Product.model_validate(item) for item in data])
+
+
+@router.post("/products", status_code=201)
+async def create_product(
+    body: NewProduct, request: Request, settings: Config, token: Annotated[str, Depends(product_admin)]
+) -> Product:
+    """Create a product in the Business Service. Requires the ADMIN role."""
+    return await call(request, "POST", settings.product_service_url + "/api/products",
+                      json=body.model_dump(mode="json"), headers=auth(token))
 
 
 @router.get("/products/{product_id}")
