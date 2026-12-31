@@ -1,13 +1,16 @@
 import SignInButton from "./SignInButton";
+import { useText } from "../lib/i18n";
+import ErrorMessage from "./ErrorMessage";
 
 export default function SignInCard({ error }) {
+  const t = useText();
   return (
     <section className="entry">
-      <title>Sign in · ISTAD Store</title>
-      <h1>Sign in to continue</h1>
-      <p>Use your ISTAD account to place an order and pay.</p>
-      <SignInButton>Sign in with ISTAD</SignInButton>
-      {error && <p role="alert">{error}</p>}
+      <title>{t.signIn + " · " + t.store}</title>
+      <h1>{t.signInTitle}</h1>
+      <p>{t.signInText}</p>
+      <SignInButton>{t.signInWith}</SignInButton>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </section>
   );
 }

@@ -11,5 +11,7 @@
 !checkout/package-lock.json
 !checkout/vite.config.js
 !checkout/index.html
+!checkout/public/
+!checkout/public/**
 !checkout/src/
 !checkout/src/**

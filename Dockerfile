@@ -3,6 +3,7 @@ WORKDIR /checkout
 COPY checkout/package.json checkout/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY checkout/index.html checkout/vite.config.js ./
+COPY checkout/public/ ./public/
 COPY checkout/src/ ./src/
 RUN npm run build
 

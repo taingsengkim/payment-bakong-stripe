@@ -6,26 +6,31 @@ import {
   useCheckoutElements, useCheckoutForm,
 } from "@stripe/react-stripe-js/checkout";
 import { money } from "../lib/format";
+import { isDark } from "../lib/theme";
+import { useText } from "../lib/i18n";
+import ErrorMessage from "./ErrorMessage";
 
-const appearance = {
-  theme: "stripe",
+const appearanceFor = (dark) => ({
+  theme: dark ? "night" : "stripe",
   variables: {
-    colorPrimary: "#1f4fd8",
-    colorText: "#141c2e",
-    colorDanger: "#b52c3a",
-    borderRadius: "10px",
+    colorPrimary: dark ? "#e5e5e5" : "#171717",
+    colorBackground: dark ? "#171717" : "#ffffff",
+    colorText: dark ? "#fafafa" : "#0a0a0a",
+    colorDanger: dark ? "#ff6467" : "#e7000b",
+    borderRadius: "8px",
     fontFamily: "system-ui, sans-serif",
-    fontSizeBase: "16px",
+    fontSizeBase: "15px",
   },
-};
+});
 
 function ElementsPayment({ payment, onComplete, onBusy }) {
+  const t = useText();
   const result = useCheckoutElements();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (result.type === "loading") return <p role="status">Loading payment options…</p>;
-  if (result.type === "error") return <p role="alert">{result.error.message}</p>;
+  if (result.type === "loading") return <p role="status">{t.loadingPayment}</p>;
+  if (result.type === "error") return <ErrorMessage>{result.error.message}</ErrorMessage>;
   const { checkout } = result;
 
   async function submit(event) {
@@ -50,19 +55,20 @@ function ElementsPayment({ payment, onComplete, onBusy }) {
     <form className="stripe-form" onSubmit={submit}>
       <ContactDetailsElement />
       <PaymentElement options={{ layout: "accordion" }} />
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       <button className="primary" disabled={submitting || !checkout.canConfirm}>
-        {submitting ? "Confirming…" : "Pay " + money(payment.amount, payment.currency)}
+        {submitting ? t.confirming : t.pay(money(payment.amount, payment.currency))}
       </button>
     </form>
   );
 }
 
 function FormPayment({ onComplete, onBusy }) {
+  const t = useText();
   const result = useCheckoutForm();
   const [error, setError] = useState("");
-  if (result.type === "loading") return <p role="status">Loading checkout form…</p>;
-  if (result.type === "error") return <p role="alert">{result.error.message}</p>;
+  if (result.type === "loading") return <p role="status">{t.loadingPayment}</p>;
+  if (result.type === "error") return <ErrorMessage>{result.error.message}</ErrorMessage>;
 
   async function confirm(event) {
     onBusy(true);
@@ -81,13 +87,16 @@ function FormPayment({ onComplete, onBusy }) {
   return (
     <>
       <CheckoutForm onConfirm={confirm} />
-      {error && <p role="alert">{error}</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </>
   );
 }
 
 export default function StripePayment({ payment, publishableKey, onComplete, onBusy }) {
+  const t = useText();
   const [stripe, setStripe] = useState(null);
+  // Stripe reads this once, when its form opens.
+  const [appearance] = useState(() => appearanceFor(isDark()));
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -99,8 +108,8 @@ export default function StripePayment({ payment, publishableKey, onComplete, onB
     return () => { active = false; };
   }, [publishableKey]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!stripe) return <p role="status">Connecting to Stripe…</p>;
+  if (error) return <ErrorMessage>{error}</ErrorMessage>;
+  if (!stripe) return <p role="status">{t.connectingStripe}</p>;
   const clientSecret = payment.client_secret;
   if (payment.ui_mode === "embedded_page") {
     return (

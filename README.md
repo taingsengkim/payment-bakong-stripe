@@ -13,25 +13,28 @@ Open http://127.0.0.1:8001/docs. Compose starts the API and a persistent Postgre
 
 Set the Bakong token, registered email and receiving account in .env. Keep this file private. After changes, run `docker compose up -d` to apply the new environment. The example database credentials are for local development.
 
-## Local Python setup
+## Run with uv on Windows
 
-Run these commands from the project directory in PowerShell. Use Python 3.13 and uv.
+Use Python 3.13, uv and Node.js. PostgreSQL still runs in Docker. Only the payment service runs on Windows. From the project directory in PowerShell, prepare the project once:
 
 ```powershell
 uv sync
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-uv run python run.py
+npm --prefix checkout ci
+npm --prefix checkout run build
 ```
 
-Open http://127.0.0.1:8000/docs. The QR generator works independently of PostgreSQL. Set the Bakong API URL, account ID, token and registered email in .env. Use credentials for the same environment. The renewed token stays in memory until the service restarts.
-
-For stored payments, start Docker Desktop and run `docker compose up -d postgres`. Set DATABASE_URL in .env to the value from .env.example and restart the service. On Windows, if the binary driver is blocked, use the installed PostgreSQL client libraries before starting the server.
+Then start it on port 8001, which is the address IAM accepts for sign-in. Stop the payment container first, because both use this port.
 
 ```powershell
-$env:PATH = "C:/Program Files/PostgreSQL/18/bin;$env:PATH"
-$env:PSYCOPG_IMPL = "python"
-uv run python run.py
+docker compose stop payment
+docker compose up -d postgres
+uv run python run.py --port 8001
 ```
+
+Open http://127.0.0.1:8001/checkout/ for the store and http://127.0.0.1:8001/docs for Swagger. Press Ctrl+C to stop. Restart the command after editing Python code or .env, and run the npm build again after editing the website.
+
+DATABASE_URL in .env.example points to the Compose database. To use another PostgreSQL server, change it and create the database first. FastAPI creates its tables on startup. If Windows blocks the bundled PostgreSQL driver, run.py uses the client from an installed PostgreSQL.
 
 ## Bakong Open API · Section A
 
@@ -138,6 +141,10 @@ The website in `checkout/` uses React with React Router for pages, TanStack Quer
 - `src/pages/` has one component per page and `src/components/` has the shared parts.
 - `src/hooks/` loads products, the profile and the checkout. `src/context/` holds the cart.
 - `src/lib/` has the API client, sign-in, session and formatting helpers.
+- `src/locales/` has the English and Khmer texts. Khmer uses the Kantumruy Pro font. Add new text to both files.
+- `public/images/products/` has the default product images. Spring links to them until an admin uploads a photo. Photo sources and licenses are in `public/images/credits.txt`.
+
+**View profile** in the account menu opens the profile page in the IAM dashboard.
 
 To work on the website, start the payment service, then run these commands in `checkout/`. Sign-in returns to port 8001, so test signed-in pages there after `docker compose up -d --build`.
 
@@ -177,13 +184,13 @@ Invoke-RestMethod http://127.0.0.1:8001/api/shop/products/<product id>/image -Me
 
 ### Local webhook forwarding with Docker
 
-From this project's directory, run the following with an active payment container. Stripe's Docker CLI is useful when the Windows executable is unavailable.
+Start the payment service on port 8001, then run the following from this project's directory. Stripe's Docker CLI is useful when the Windows executable is unavailable.
 
 ```powershell
 uv run python stripe_listener.py
 ```
 
-The script uses your Stripe test key, starts the listener on the payment network, and updates the private signing secret. It recreates the payment container when required. The listener is a separate container. After stopping it, run the script again to restore forwarding.
+The script uses your Stripe test key and forwards events to port 8001, so it works with uv and with Docker. It updates the private signing secret when required. After stopping the listener, run the script again to restore forwarding.
 
 
 ## Stripe test checkout

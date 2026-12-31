@@ -5,6 +5,7 @@ import { completeSignIn } from "./lib/auth";
 import { writeJson } from "./lib/storage";
 import CheckoutPage from "./pages/CheckoutPage";
 import ErrorPage, { NotFoundPage } from "./pages/ErrorPage";
+import LoadingPage from "./pages/LoadingPage";
 import ProductPage from "./pages/ProductPage";
 import SignInPage from "./pages/SignInPage";
 import StorePage from "./pages/StorePage";
@@ -33,7 +34,7 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     errorElement: <ErrorPage />,
-    HydrateFallback: () => <main><p role="status">Loading…</p></main>,
+    HydrateFallback: LoadingPage,
     children: [
       {
         element: <ShopLayout />,

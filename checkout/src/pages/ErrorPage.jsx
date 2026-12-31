@@ -1,26 +1,29 @@
 import { isRouteErrorResponse, useRouteError } from "react-router";
+import { useText } from "../lib/i18n";
 
 export function NotFoundPage() {
+  const t = useText();
   return (
     <section className="entry">
-      <title>Page not found · ISTAD Store</title>
-      <h1>Page not found</h1>
-      <p>This page does not exist or has moved.</p>
-      <a className="button-link" href={import.meta.env.BASE_URL}>Go to the store</a>
+      <title>{t.notFoundTitle + " · " + t.store}</title>
+      <h1>{t.notFoundTitle}</h1>
+      <p>{t.notFoundText}</p>
+      <a className="button" href={import.meta.env.BASE_URL}>{t.goToStore}</a>
     </section>
   );
 }
 
 export default function ErrorPage() {
+  const t = useText();
   const error = useRouteError();
   if (isRouteErrorResponse(error) && error.status === 404) return <main><NotFoundPage /></main>;
   return (
     <main>
       <section className="entry">
-        <title>Something went wrong · ISTAD Store</title>
-        <h1>Something went wrong</h1>
-        <p>Reload the page. If it happens again, go back to the store.</p>
-        <a className="button-link" href={import.meta.env.BASE_URL}>Go to the store</a>
+        <title>{t.errorTitle + " · " + t.store}</title>
+        <h1>{t.errorTitle}</h1>
+        <p>{t.errorText}</p>
+        <a className="button" href={import.meta.env.BASE_URL}>{t.goToStore}</a>
       </section>
     </main>
   );

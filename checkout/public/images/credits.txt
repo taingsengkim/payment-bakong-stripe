@@ -1,0 +1,23 @@
+Image credits - ISTAD Store
+
+The photos come from Wikimedia Commons. Backgrounds were removed and the images resized.
+
+iPhone 17 Pro Max
+  Photo by Ahmad Ali Karim, CC0 1.0 (public domain)
+  https://commons.wikimedia.org/wiki/File:Deep_Blue_iPhone_17_Pro_Max_(cropped).jpg
+
+iPhone 18 Pro Max
+  Photo by 茅野ふたば, CC BY-SA 4.0. This edited version is shared under the same license.
+  https://creativecommons.org/licenses/by-sa/4.0/
+  https://commons.wikimedia.org/wiki/File:IPhone_18_Pro_Max_rear.jpg
+
+MacBook Pro M5
+  Photo by AzureSaturn, CC0 1.0 (public domain)
+  https://commons.wikimedia.org/wiki/File:MacBook_Pro_(14-inch,_M5,_Space_Black).jpg
+
+Payment logos
+  Bakong emblem and KHQR logo: National Bank of Cambodia, https://bakong.nbc.gov.kh/
+  Stripe logo: Stripe, Inc., from https://commons.wikimedia.org/wiki/File:Stripe_Logo,_revised_2016.svg
+  They show which payment methods the store accepts and belong to their owners.
+
+iPhone and MacBook are trademarks of Apple Inc. This is a student project and is not connected with Apple.

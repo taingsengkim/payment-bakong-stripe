@@ -10,9 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/kantumruy-pro": "^6.0.0",
     "@stripe/react-stripe-js": "^8.0.1",
     "@stripe/stripe-js": "^10.3.0",
     "@tanstack/react-query": "^5.109.0",
+    "lucide-react": "^1.98.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router": "^8.5.5"

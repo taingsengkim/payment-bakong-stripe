@@ -1,0 +1,41 @@
+/* Bakong KHQR payment card */
+.khqr-card {
+  width: min(290px, 100%);
+  margin: 20px auto 22px;
+  overflow: hidden;
+  text-align: left;
+  color: #111;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 6px 28px #1022442b;
+}
+.khqr-head {
+  display: grid;
+  place-items: center;
+  height: 70px;
+  padding-bottom: 20px;
+  background: #e21a1a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 22px) calc(100% - 20px), 0 calc(100% - 20px));
+}
+.khqr-head img { display: block; width: 78px; }
+.khqr-info { padding: 0 32px 16px; border-bottom: 2px dashed #dcdfe6; }
+.khqr-name { font-size: 14px; overflow-wrap: anywhere; }
+.khqr-amount { font-size: 13px; }
+.khqr-amount strong { margin-right: 4px; font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
+.khqr-code { position: relative; aspect-ratio: 1; margin: 10px; }
+.khqr-code img { display: block; width: 100%; image-rendering: pixelated; }
+.khqr-badge {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  font-size: 17px;
+  font-weight: 700;
+  color: white;
+  background: #111;
+  border: 3px solid white;
+  border-radius: 50%;
+}

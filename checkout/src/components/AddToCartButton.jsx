@@ -1,11 +1,13 @@
-import { MAX_QUANTITY, useCart } from "../context/CartContext";
+import { Plus } from "lucide-react";
+import { useCart } from "../context/CartContext";
+import QuantityStepper from "./QuantityStepper";
+import { useText } from "../lib/i18n";
 
-export default function AddToCartButton({ productId }) {
+export default function AddToCartButton({ product, className = "outline" }) {
+  const t = useText();
   const { quantities, change } = useCart();
-  const quantity = quantities[productId] ?? 0;
+  if (quantities[product.id]) return <QuantityStepper product={product} />;
   return (
-    <button className="primary" disabled={quantity === MAX_QUANTITY} onClick={() => change(productId, 1)}>
-      {quantity ? `Add another (${quantity})` : "Add to cart"}
-    </button>
+    <button className={className} onClick={() => change(product.id, 1)}><Plus aria-hidden="true" />{t.addToCart}</button>
   );
 }

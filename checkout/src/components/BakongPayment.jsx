@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getQrImage } from "../lib/api";
 import { money } from "../lib/format";
+import { useText } from "../lib/i18n";
 
 function KhqrCard({ payment, children }) {
   const riel = payment.currency === "KHR";
@@ -11,10 +12,7 @@ function KhqrCard({ payment, children }) {
   return (
     <div className="khqr-card">
       <div className="khqr-head">
-        <svg viewBox="0 0 92 22" role="img" aria-label="KHQR">
-          <path d="M3 2v18M17 2 4 11l13 9M27 2v18M41 2v18M27 11h14M65 14V2H51v18h9M75 20V2h14v10H79M83 12l6 8" />
-          <path className="dot" d="M55.5 8.5h5v5h-5zM63 18h4v4h-4z" />
-        </svg>
+        <img src={import.meta.env.BASE_URL + "images/logos/khqr.svg"} alt="KHQR" />
       </div>
       <div className="khqr-info">
         <p className="khqr-name">{payment.merchant_name}</p>
@@ -28,6 +26,7 @@ function KhqrCard({ payment, children }) {
 }
 
 export default function BakongPayment({ payment, onExpiry }) {
+  const t = useText();
   const [now, setNow] = useState(Date.now);
   const [imageError, setImageError] = useState(false);
   const [image,setImage] = useState("");
@@ -53,27 +52,27 @@ export default function BakongPayment({ payment, onExpiry }) {
     if (!seconds) onExpiry();
   }, [seconds, onExpiry]);
 
-  if (!seconds) return <p role="status">QR expired. Checking for a final payment…</p>;
+  if (!seconds) return <p role="status">{t.qrExpiredChecking}</p>;
   return (
     <div className="qr">
-      <p>Scan with Bakong or your bank app to pay <strong>{money(payment.amount, payment.currency)}</strong>.</p>
+      <p>{t.scanToPay[0]}<strong>{money(payment.amount, payment.currency)}</strong>{t.scanToPay[1]}</p>
       {imageError ? (
-        <button onClick={() => setImageError(false)}>Reload QR image</button>
+        <button className="outline" onClick={() => setImageError(false)}>{t.reloadQr}</button>
       ) : (
         <KhqrCard payment={payment}>
           {image && (
             <>
-              <img src={image} alt="Bakong KHQR for this order" onError={() => setImageError(true)} />
+              <img src={image} alt={t.qrAlt} onError={() => setImageError(true)} />
               <span className="khqr-badge" aria-hidden="true">{payment.currency === "KHR" ? "៛" : "$"}</span>
             </>
           )}
         </KhqrCard>
       )}
       <div className="timer">
-        <span>Expires in</span>
+        <span>{t.expiresIn}</span>
         <strong>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</strong>
       </div>
-      <p className="muted">This page updates when your payment arrives. To pay another way, wait for this QR to expire.</p>
+      <p className="muted">{t.qrHelp}</p>
     </div>
   );
 }
