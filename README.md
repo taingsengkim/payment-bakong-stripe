@@ -98,7 +98,42 @@ The service checks pending payments at most once per minute until expiry. The fi
 - `app/config.py` reads environment settings. `app/dependencies.py` supplies request-scoped sessions and shared clients.
 - `khqr/` contains the QR encoder, CRC, MD5 and PNG generation.
 
-The ten Bakong methods are in `app/clients/bakong.py`. Spring order creation, JWT verification and updating the Spring order after payment belong to Part 3.
+The ten Bakong methods are in `app/clients/bakong.py`. The storefront uses the Spring services from [micro-project](https://github.com/taingsengkim/micro-project).
+
+## Full storefront
+
+Start the Spring checkout services using the companion project's instructions. Set ORDER_PAYMENT_SECRET to the same private value in both .env files. For order-based checkout, start the payment service with Docker Compose and go to [the storefront](http://127.0.0.1:8001/checkout/). Sign in with the local checkout account from the Spring project. Choose the USD 0.50 ISTAD sticker for a small payment test.
+
+The website uses OAuth authorization code with PKCE. The payment service checks the JWT signature, issuer, audience, expiration and payments scope. Spring verifies order ownership. The browser submits product IDs and quantities. Spring calculates the total, saves the order and supplies the price to FastAPI. Verified payments update the order through the authenticated internal callback. The webhook itself uses Stripe's signature.
+
+For an authenticated API request, send the IAM access token as a Bearer token. The order ID is the id returned by POST /api/shop/orders.
+
+```http
+POST /api/shop/orders
+Content-Type: application/json
+Authorization: Bearer <access token>
+
+{"items":[{"productId":"f8a2d153-9b79-4e45-95d7-1b3e3c8e7edb","quantity":1}]}
+
+POST /api/payments
+Content-Type: application/json
+Authorization: Bearer <access token>
+
+{"order_id":"<order UUID>","method":"STRIPE","ui_mode":"elements"}
+```
+
+Set CHECKOUT_DEMO=false to require real Spring orders. For a public deployment also disable the local diagnostics and use a registered HTTPS callback. Bakong requires matching receiver credentials and API environment. The test server is for test accounts.
+
+### Local webhook forwarding with Docker
+
+From this project's directory, run the following with an active payment container. Stripe's Docker CLI is useful when the Windows executable is unavailable.
+
+```powershell
+uv run python stripe_listener.py
+```
+
+The script uses your Stripe test key, starts the listener on the payment network, and updates the private signing secret. It recreates the payment container when required. The listener is a separate container. After stopping it, run the script again to restore forwarding.
+
 
 ## Stripe test checkout
 

@@ -122,6 +122,7 @@ async def check_batch(session: AsyncSession, client: BakongClient, ids: list[str
     result = await client.check_transaction_by_md5_list(list(pending))
     if result.responseCode != 0 or not isinstance(result.data, list):
         raise HTTPException(502, "Bakong batch lookup failed.")
+    verified = []
     for item in result.data:
         payment = pending.pop(item.md5.lower(), None) if item.md5 else None
         if payment is None:
@@ -129,6 +130,8 @@ async def check_batch(session: AsyncSession, client: BakongClient, ids: list[str
         payment.last_check_ms = now
         if item.status == "SUCCESS" and item.data:
             verify(payment, item.data)
+            if payment.status == "PAID":
+                verified.append(payment)
         elif item.status == "NOT_FOUND":
             if now >= payment.expires_ms:
                 payment.status = "EXPIRED"
@@ -138,8 +141,7 @@ async def check_batch(session: AsyncSession, client: BakongClient, ids: list[str
             raise HTTPException(502, "Invalid Bakong batch response.")
     if pending:
         raise HTTPException(502, "Incomplete Bakong batch response.")
-    for payment in payments:
-        if payment.status == "PAID" and payment.last_check_ms == now:
-            await orders.mark_paid(payment)
+    for payment in verified:
+        await orders.mark_paid(payment)
     await session.commit()
     return payments
