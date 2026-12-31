@@ -72,7 +72,7 @@ export default function BakongPayment({ payment, onExpiry }) {
         <span>Expires in</span>
         <strong>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</strong>
       </div>
-      <p className="muted">Your payment status updates automatically.</p>
+      <p className="muted">This page updates when your payment arrives. To pay another way, wait for this QR to expire.</p>
     </div>
   );
 }

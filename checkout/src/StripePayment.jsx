@@ -10,8 +10,8 @@ import { money } from "./api";
 const appearance = {
   theme: "stripe",
   variables: {
-    colorPrimary: "#3246a8",
-    colorText: "#18213a",
+    colorPrimary: "#1f4fd8",
+    colorText: "#141c2e",
     colorDanger: "#b52c3a",
     borderRadius: "10px",
     fontFamily: "system-ui, sans-serif",

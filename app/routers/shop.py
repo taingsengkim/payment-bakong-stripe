@@ -1,12 +1,13 @@
 from decimal import Decimal
 from uuid import UUID
 import httpx
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.auth import AccessToken
-from app.dependencies import Config
+from app.auth import AccessToken, is_product_admin, product_admin
+from app.dependencies import Config, Session
 from app.schemas.orders import OrderTotal
+from app.services import product_images
 
 router = APIRouter(prefix="/api/shop", tags=["Storefront"])
 
@@ -26,6 +27,11 @@ class Product(BaseModel):
     name: str
     price: Decimal
     currency: str
+    imageUrl: str | None = None
+
+
+class ProductImageLink(BaseModel):
+    imageUrl: str
 
 
 class Customer(BaseModel):
@@ -34,6 +40,7 @@ class Customer(BaseModel):
     givenName: str | None
     familyName: str | None
     email: str | None
+    productAdmin: bool = False
 
 
 class CartItem(BaseModel):
@@ -116,19 +123,59 @@ async def login(body: CodeExchange, request: Request, settings: Config, response
     return Login(access_token=result["access_token"])
 
 
+async def with_images(session, items: list[Product]) -> list[Product]:
+    urls = await product_images.image_urls(session, [item.id for item in items])
+    for item in items:
+        item.imageUrl = urls.get(item.id)
+    return items
+
+
 @router.get("/products")
-async def products(request: Request, settings: Config) -> list[Product]:
-    return await call(request, "GET", settings.product_service_url + "/api/products")
+async def products(request: Request, settings: Config, session: Session) -> list[Product]:
+    data = await call(request, "GET", settings.product_service_url + "/api/products")
+    return await with_images(session, [Product.model_validate(item) for item in data])
 
 
 @router.get("/products/{product_id}")
-async def product(product_id: UUID, request: Request, settings: Config) -> Product:
-    return await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
+async def product(product_id: UUID, request: Request, settings: Config, session: Session) -> Product:
+    data = await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
+    return (await with_images(session, [Product.model_validate(data)]))[0]
+
+
+IMAGE_UPLOAD = {"requestBody": {"required": True, "content": {
+    media_type: {"schema": {"type": "string", "format": "binary"}}
+    for media_type in ("image/jpeg", "image/png", "image/webp")
+}}}
+
+
+@router.put("/products/{product_id}/image", dependencies=[Depends(product_admin)], openapi_extra=IMAGE_UPLOAD)
+async def upload_product_image(
+    product_id: UUID, request: Request, settings: Config, session: Session
+) -> ProductImageLink:
+    """Add or replace a product photo. Send the JPG, PNG or WebP file (up to 5 MB) as the request body."""
+    content = await product_images.read_upload(request)
+    await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
+    return ProductImageLink(imageUrl=await product_images.save_image(session, product_id, content))
+
+
+@router.delete("/products/{product_id}/image", status_code=204, dependencies=[Depends(product_admin)])
+async def remove_product_image(product_id: UUID, session: Session) -> None:
+    await product_images.delete_image(session, product_id)
+
+
+@router.get("/products/{product_id}/image", response_class=Response,
+            responses={200: {"content": {"image/webp": {}}}})
+async def product_image(product_id: UUID, session: Session) -> Response:
+    return Response(
+        await product_images.load_image(session, product_id), media_type="image/webp",
+        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/me")
 async def profile(request: Request, settings: Config, token: AccessToken) -> Customer:
-    return await call(request, "GET", settings.customer_service_url + "/api/customers/me", headers=auth(token))
+    data = await call(request, "GET", settings.customer_service_url + "/api/customers/me", headers=auth(token))
+    return Customer.model_validate({**data, "productAdmin": is_product_admin(request)})
 
 
 @router.post("/orders", status_code=201)

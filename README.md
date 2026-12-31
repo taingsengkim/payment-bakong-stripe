@@ -1,4 +1,4 @@
-# Payment Service Ã‚· Bakong KHQR
+# Payment Service · Bakong KHQR and Stripe
 
 ## Docker Compose
 
@@ -123,6 +123,20 @@ Authorization: Bearer <access token>
 ```
 
 Set CHECKOUT_DEMO=false to require real Spring orders. For a public deployment also disable the local diagnostics and use a registered HTTPS callback. Bakong requires matching receiver credentials and API environment. The test server is for test accounts.
+
+### Product photos
+
+Sign in with an account that has the `ADMIN` role in IAM and choose **Add photo** on a product. JPG, PNG and WebP files up to 5 MB are accepted. The service checks the role in the access token, resizes the photo to at most 1200 pixels, removes camera metadata and stores it as WebP in the payment database. Product names and prices still come from Spring. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
+
+| Method | Route | Access |
+|---|---|---|
+| GET | /api/shop/products/{product_id}/image | Public |
+| PUT | /api/shop/products/{product_id}/image | Admin. Send the file as the request body. |
+| DELETE | /api/shop/products/{product_id}/image | Admin |
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8001/api/shop/products/<product id>/image -Method Put -InFile photo.jpg -ContentType image/jpeg -Headers @{ Authorization = "Bearer <access token>" }
+```
 
 ### Local webhook forwarding with Docker
 

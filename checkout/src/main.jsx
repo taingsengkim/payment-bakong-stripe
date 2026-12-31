@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { cancelPayment, createPayment, getOrder, getPayment, money } from "./api";
 import StripePayment from "./StripePayment";
 import BakongPayment from "./BakongPayment";
+import { ProductPhoto } from "./ProductPhoto";
+import { loadOrderItems } from "./cart";
 import Shop, { Login, SignInReturn } from "./Shop";
 import "./style.css";
 
@@ -18,7 +20,7 @@ function MethodPicker({ mode, setMode, onSelect, stripeAvailable, busy }) {
       <h1>Choose how to pay</h1>
       <div className="methods">
         <button className="method" disabled={busy} onClick={() => onSelect("BAKONG")}>
-          <span className="mark khqr">KH</span>
+          <span className="mark khqr">KHQR</span>
           <span><strong>Bakong KHQR</strong><small>Scan with your bank app</small></span>
           <span className="arrow" aria-hidden="true">›</span>
         </button>
@@ -47,7 +49,8 @@ function Result({ payment, onRetry, busy }) {
         <div className="tick" aria-hidden="true">✓</div>
         <h1>Order paid</h1>
         <p>{money(payment)} paid with {payment.method === "STRIPE" ? "Stripe" : "Bakong KHQR"}.</p>
-        {payment.transaction_reference && <p className="reference">{payment.transaction_reference}</p>}
+        {payment.transaction_reference && <p className="reference">Reference {payment.transaction_reference}</p>}
+        <a className="button-link" href="/checkout/">Continue shopping</a>
       </div>
     );
   }
@@ -64,7 +67,21 @@ function Result({ payment, onRetry, busy }) {
   );
 }
 
+function Steps({ current }) {
+  const steps = ["Order placed", "Payment", "Paid"];
+  return (
+    <ol className="steps">
+      {steps.map((step, index) => (
+        <li key={step} className={index <= current ? "done" : ""} aria-current={index === current ? "step" : undefined}>
+          {step}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Checkout() {
+  const [items] = useState(() => loadOrderItems(orderId));
   const [order, setOrder] = useState(null);
   const [payment, setPayment] = useState(null);
   const [mode, setMode] = useState(initialMode);
@@ -159,13 +176,22 @@ function Checkout() {
     );
   }
   return (
+    <>
+    <Steps current={payment?.status === "PAID" ? 2 : 1} />
     <div className="checkout">
       <aside>
         <div className="summary">
-          <p>Order summary</p>
-          <div className="amount">{money(order)}</div>
+          <h2>Order summary</h2>
+          {items.map((item) => (
+            <div className="cart-item" key={item.id}>
+              <ProductPhoto product={item} className="thumb" />
+              <div className="cart-text">
+                <strong>{item.name}</strong>
+                <span>{item.quantity} × {money({ amount: item.price, currency: item.currency })}</span>
+              </div>
+            </div>
+          ))}
           <div className="line"><span>Order ID</span><strong>{order.order_id}</strong></div>
-          <div className="line"><span>Currency</span><strong>{order.currency}</strong></div>
           <div className="line total"><span>Total</span><strong>{money(order)}</strong></div>
         </div>
       </aside>
@@ -205,6 +231,7 @@ function Checkout() {
         {busy && <p role="status">Please wait…</p>}
       </section>
     </div>
+    </>
   );
 }
 
@@ -216,6 +243,7 @@ function App() {
       <header>
         <a className="brand" href="/checkout/"><span className="logo" aria-hidden="true">I</span>ISTAD</a>
         <span className="title">{orderId ? "Checkout" : "Store"}</span>
+        {orderId && <a className="store-link" href="/checkout/">Back to store</a>}
         {signedIn && <button className="signout" onClick={()=> {
           sessionStorage.removeItem("access_token");
           location.assign("/checkout/");

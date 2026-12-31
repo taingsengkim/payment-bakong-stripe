@@ -1,5 +1,7 @@
 import React, {useEffect, useState} from "react";
 import {money, shopRequest} from "./api";
+import {loadCart, saveCart, saveOrderItems} from "./cart";
+import {PhotoControls, ProductPhoto} from "./ProductPhoto";
 
 const encode = bytes => btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 
@@ -46,8 +48,8 @@ export function SignInReturn() {
 export default function Shop() {
   const [products,setProducts] = useState([]);
   const [profile,setProfile] = useState(null);
-  const [cart,setCart] = useState({});
-  const [detail,setDetail] = useState(null);
+  const [cart,setCart] = useState(loadCart);
+  const [detailId,setDetailId] = useState(null);
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   useEffect(() => {
@@ -56,13 +58,25 @@ export default function Shop() {
       setProfile(user);
     }).catch(e => setError(e.message));
   }, []);
+  useEffect(() => saveCart(cart), [cart]);
   const items = products.filter(p => cart[p.id]);
+  const count = items.reduce((sum,p) => sum + cart[p.id],0);
   const total = items.reduce((sum,p) => sum + Number(p.price)*cart[p.id],0);
+  const detail = products.find(p => p.id === detailId);
   function change(id,delta) {
     setCart(old => ({...old, [id]:Math.min(99,Math.max(0,(old[id] || 0)+delta))}));
   }
+  function setPhoto(id,imageUrl) {
+    setProducts(old => old.map(p => p.id === id ? {...p,imageUrl} : p));
+  }
   async function view(id) {
-    try {setDetail(await shopRequest("/products/"+id));} catch(e) {setError(e.message);}
+    setError("");
+    try {
+      const fresh = await shopRequest("/products/"+id);
+      setProducts(old => old.map(p => p.id === id ? fresh : p));
+      setDetailId(id);
+      scrollTo({top:0});
+    } catch(e) {setError(e.message);}
   }
   async function place() {
     setBusy(true);
@@ -71,6 +85,8 @@ export default function Shop() {
       const order = await shopRequest("/orders", {method:"POST",body:{
         items:items.map(p=>({productId:p.id,quantity:cart[p.id]}))
       }});
+      saveOrderItems(order.id, items.map(p=>({...p,quantity:cart[p.id]})));
+      saveCart({});
       location.assign("/checkout/?order_id="+encodeURIComponent(order.id));
     } catch(e) {setError(e.message);setBusy(false);}
   }
@@ -82,37 +98,70 @@ export default function Shop() {
       <button className="primary" onClick={() => location.reload()}>Retry</button>
     </section>;
   }
-  if (!profile) return <p role="status">Loading your profile…</p>;
+  if (!profile) return <p role="status">Loading the store…</p>;
+  const name = [profile.givenName,profile.familyName].filter(Boolean).join(" ") || profile.username;
+  const controls = (p,compact) => profile.productAdmin &&
+    <PhotoControls product={p} compact={compact} onChange={setPhoto} onError={setError}/>;
+  const add = p => <button className="primary" onClick={()=>change(p.id,1)} disabled={busy || cart[p.id]===99}>
+    {cart[p.id] ? `Add another (${cart[p.id]})` : "Add to cart"}
+  </button>;
   return <div className="store">
     <section className="catalog">
-      <p className="profile">{profile.givenName} {profile.familyName} · {profile.username}</p>
-      <h1>{detail ? "Product details" : "Products"}</h1>
-      {detail && <button className="back" onClick={()=>setDetail(null)}>← All products</button>}
-      {(detail ? [detail] : products).map(p=><article className="product" key={p.id}>
-        <div><strong>{p.name}</strong><p>{money(p)}</p>
-          {detail ? <small>Product ID {p.id}</small> :
-            <button className="back" onClick={()=>view(p.id)}>View details</button>}
+      {detail ? <>
+        <button className="back" onClick={()=>setDetailId(null)}>← All products</button>
+        <article className="detail">
+          <div>
+            <ProductPhoto product={detail}/>
+            {controls(detail)}
+          </div>
+          <div className="detail-text">
+            <h1>{detail.name}</h1>
+            <p className="price">{money({amount:detail.price,currency:detail.currency})}</p>
+            {add(detail)}
+            <p className="muted">Pay with Bakong KHQR or card at checkout.</p>
+            <p className="reference">Product ID {detail.id}</p>
+          </div>
+        </article>
+      </> : <>
+        <h1>Products</h1>
+        <p className="profile">Signed in as {name}</p>
+        {!products.length && <p className="muted">No products are available yet.</p>}
+        <div className="grid">
+          {products.map(p=><article className="card" key={p.id}>
+            <button className="card-open" onClick={()=>view(p.id)} aria-label={"View "+p.name}>
+              <ProductPhoto product={p}/>
+              <strong>{p.name}</strong>
+              <span className="price">{money({amount:p.price,currency:p.currency})}</span>
+            </button>
+            {add(p)}
+            {controls(p,true)}
+          </article>)}
         </div>
-        <button onClick={()=>change(p.id,1)} disabled={busy || cart[p.id]===99}>Add to cart</button>
-      </article>)}
+      </>}
       {error && <p role="alert">{error}</p>}
     </section>
-    <aside className="basket">
-      <h1>Cart</h1>
-      {!items.length && <p>Choose a product to get started.</p>}
+    <aside className="basket" id="cart">
+      <h2>Your cart{count > 0 && <span className="count">{count}</span>}</h2>
+      {!items.length && <p className="muted">Your cart is empty. Add a product to place an order.</p>}
       {items.map(p=><div key={p.id} className="cart-item">
-        <strong>{p.name}</strong>
-        <div className="line">
-          <div className="quantity">
-            <button disabled={busy} aria-label={"Remove one "+p.name} onClick={()=>change(p.id,-1)}>−</button>
-            {cart[p.id]}
-            <button disabled={busy || cart[p.id]===99} aria-label={"Add one "+p.name} onClick={()=>change(p.id,1)}>+</button>
-          </div>
-          <strong>{money({amount:p.price*cart[p.id],currency:p.currency})}</strong>
+        <ProductPhoto product={p} className="thumb"/>
+        <div className="cart-text">
+          <strong>{p.name}</strong>
+          <span>{money({amount:p.price*cart[p.id],currency:p.currency})}</span>
+        </div>
+        <div className="quantity">
+          <button disabled={busy} aria-label={"Remove one "+p.name} onClick={()=>change(p.id,-1)}>−</button>
+          <span>{cart[p.id]}</span>
+          <button disabled={busy || cart[p.id]===99} aria-label={"Add one "+p.name} onClick={()=>change(p.id,1)}>+</button>
         </div>
       </div>)}
-      <div className="line total"><span>Total</span><strong>{money({amount:total,currency:"USD"})}</strong></div>
-      <button className="primary" disabled={busy || !items.length} onClick={place}>{busy ? "Placing order…" : "Place order"}</button>
+      {items.length > 0 && <>
+        <div className="line total"><span>Total</span><strong>{money({amount:total,currency:"USD"})}</strong></div>
+        <button className="primary" disabled={busy} onClick={place}>{busy ? "Placing order…" : "Place order"}</button>
+      </>}
     </aside>
+    {items.length > 0 && <a className="cart-bar" href="#cart">
+      <span>View cart ({count})</span><strong>{money({amount:total,currency:"USD"})}</strong>
+    </a>}
   </div>;
 }

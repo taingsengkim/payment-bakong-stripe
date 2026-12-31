@@ -26,6 +26,19 @@ export const createPayment = (body) => request("", { method: "POST", body });
 export const cancelPayment = (id) => request("/" + encodeURIComponent(id) + "/cancel", { method: "POST" });
 export const shopRequest = (path, options) => request(path, options, "/api/shop");
 
+export async function uploadProductImage(id, file) {
+  const response = await fetch("/api/shop/products/" + encodeURIComponent(id) + "/image", {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + sessionStorage.getItem("access_token"), "Content-Type": file.type },
+    body: file,
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(typeof payload?.detail === "string" ? payload.detail : "Could not save the photo.");
+  }
+  return payload;
+}
+
 export async function loadQr(id, signal) {
   const token = sessionStorage.getItem("access_token");
   const response = await fetch(base + "/" + encodeURIComponent(id) + "/qr", {

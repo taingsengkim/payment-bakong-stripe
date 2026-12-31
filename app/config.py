@@ -22,3 +22,4 @@ class Settings(BaseSettings):
     iam_url: str = "http://localhost:9000"
     customer_service_url: str = "http://localhost:9091"
     product_service_url: str = "http://localhost:9090"
+    product_admin_role: str = "ADMIN"

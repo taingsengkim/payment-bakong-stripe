@@ -16,7 +16,7 @@ class Identity:
         self.http = http
         self.keys = {}
 
-    async def verify(self, token: str):
+    async def verify(self, token: str) -> dict:
         try:
             key_id = jwt.get_unverified_header(token)["kid"]
             if not isinstance(key_id, str) or not key_id:
@@ -37,6 +37,7 @@ class Identity:
                 scopes = scopes.split()
             if not isinstance(scopes, list) or "payments" not in scopes:
                 raise HTTPException(403, "The payments scope is required.")
+            return claims
         except (jwt.PyJWTError, ValueError, KeyError, TypeError):
             raise HTTPException(401, "Invalid or expired access token.") from None
         except httpx.HTTPError:
@@ -50,8 +51,21 @@ async def verified_token(
         if request.app.state.settings.checkout_demo:
             return ""
         raise HTTPException(401, "Sign in to continue.")
-    await request.app.state.identity.verify(credentials.credentials)
+    claims = await request.app.state.identity.verify(credentials.credentials)
+    request.state.roles = claims.get("roles") or []
     return credentials.credentials
 
 
 AccessToken = Annotated[str, Depends(verified_token)]
+
+
+def is_product_admin(request: Request) -> bool:
+    return request.app.state.settings.product_admin_role in getattr(request.state, "roles", [])
+
+
+async def product_admin(request: Request, token: AccessToken) -> str:
+    if not token:
+        raise HTTPException(401, "Sign in to continue.")
+    if not is_product_admin(request):
+        raise HTTPException(403, "Only an administrator can change product images.")
+    return token
