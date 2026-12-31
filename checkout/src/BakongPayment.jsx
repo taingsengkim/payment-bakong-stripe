@@ -1,6 +1,31 @@
 import React, { useEffect, useState } from "react";
 import { money, loadQr } from "./api";
 
+function KhqrCard({ payment, children }) {
+  const riel = payment.currency === "KHR";
+  const digits = riel ? 0 : 2;
+  const amount = Number(payment.amount).toLocaleString("en-US", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  });
+  return (
+    <div className="khqr-card">
+      <div className="khqr-head">
+        <svg viewBox="0 0 92 22" role="img" aria-label="KHQR">
+          <path d="M3 2v18M17 2 4 11l13 9M27 2v18M41 2v18M27 11h14M65 14V2H51v18h9M75 20V2h14v10H79M83 12l6 8" />
+          <path className="dot" d="M55.5 8.5h5v5h-5zM63 18h4v4h-4z" />
+        </svg>
+      </div>
+      <div className="khqr-info">
+        <p className="khqr-name">{payment.merchant_name}</p>
+        <p className="khqr-amount"><strong>{amount}</strong> {payment.currency}</p>
+      </div>
+      <div className="khqr-code">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function BakongPayment({ payment, onExpiry }) {
   const [now, setNow] = useState(Date.now);
   const [imageError, setImageError] = useState(false);
@@ -34,7 +59,14 @@ export default function BakongPayment({ payment, onExpiry }) {
       {imageError ? (
         <button onClick={() => setImageError(false)}>Reload QR image</button>
       ) : (
-        image && <img src={image} alt="Bakong KHQR for this order" onError={() => setImageError(true)} />
+        <KhqrCard payment={payment}>
+          {image && (
+            <>
+              <img src={image} alt="Bakong KHQR for this order" onError={() => setImageError(true)} />
+              <span className="khqr-badge" aria-hidden="true">{payment.currency === "KHR" ? "៛" : "$"}</span>
+            </>
+          )}
+        </KhqrCard>
       )}
       <div className="timer">
         <span>Expires in</span>

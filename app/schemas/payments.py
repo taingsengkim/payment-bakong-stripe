@@ -1,7 +1,9 @@
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
+
+from khqr.generate import MERCHANT_NAME
 
 
 class PaymentQr(BaseModel):
@@ -54,6 +56,12 @@ class PaymentResponse(BaseModel):
     ui_mode: StripeMode | None = None
     expires_ms: int
     transaction_reference: str | None
+
+    @computed_field
+    @property
+    def merchant_name(self) -> str | None:
+        """Receiver name encoded in the KHQR, for display next to the image."""
+        return MERCHANT_NAME if self.method == "BAKONG" else None
 
 
 class StartedPayment(PaymentResponse):

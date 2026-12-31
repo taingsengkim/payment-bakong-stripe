@@ -54,9 +54,17 @@ async def refresh_payment(
     payment = await get_payment(session, payment_id, lock=True)
     if payment.method == "BAKONG":
         was_pending = payment.status == "PENDING"
-        await check_pending(client, payment)
-        if was_pending and payment.status == "PAID":
-            await orders.mark_paid(payment)
+        try:
+            await check_pending(client, payment)
+            if was_pending and payment.status == "PAID":
+                await orders.mark_paid(payment)
+        except HTTPException:
+            # Keep last_check_ms so failed attempts also wait before using the daily quota again.
+            if was_pending:
+                payment.status = "PENDING"
+                payment.transaction_reference = None
+            await session.commit()
+            raise
         await session.commit()
     return payment
 
@@ -86,8 +94,9 @@ def verify(payment: Payment, transaction: Transaction):
 
 def should_check(payment: Payment, now: int) -> bool:
     # The first lookup after expiry must run even if a recent check found nothing.
+    final_check_due = payment.last_check_ms < payment.expires_ms <= now
     return payment.method == "BAKONG" and payment.status == "PENDING" and (
-        now >= payment.expires_ms or now - payment.last_check_ms >= 60_000
+        final_check_due or now - payment.last_check_ms >= 60_000
     )
 
 
@@ -119,7 +128,13 @@ async def check_batch(session: AsyncSession, client: BakongClient, ids: list[str
     pending = {p.md5: p for p in payments if should_check(p, now)}
     if not pending:
         return payments
-    result = await client.check_transaction_by_md5_list(list(pending))
+    for payment in pending.values():
+        payment.last_check_ms = now
+    try:
+        result = await client.check_transaction_by_md5_list(list(pending))
+    except HTTPException:
+        await session.commit()
+        raise
     if result.responseCode != 0 or not isinstance(result.data, list):
         raise HTTPException(502, "Bakong batch lookup failed.")
     verified = []
@@ -127,7 +142,6 @@ async def check_batch(session: AsyncSession, client: BakongClient, ids: list[str
         payment = pending.pop(item.md5.lower(), None) if item.md5 else None
         if payment is None:
             raise HTTPException(502, "Unexpected MD5 in Bakong response.")
-        payment.last_check_ms = now
         if item.status == "SUCCESS" and item.data:
             verify(payment, item.data)
             if payment.status == "PAID":

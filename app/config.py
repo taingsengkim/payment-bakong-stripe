@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     database_url: str = ""
     order_service_url: str = "http://localhost:9092"
     order_payment_secret: SecretStr = SecretStr("")
-    iam_issuer: str = "http://localhost:39000"
-    iam_url: str = "http://localhost:39000"
+    iam_issuer: str = "http://localhost:9000"
+    iam_url: str = "http://localhost:9000"
     customer_service_url: str = "http://localhost:9091"
     product_service_url: str = "http://localhost:9090"

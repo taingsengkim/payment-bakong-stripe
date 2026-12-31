@@ -10,6 +10,7 @@ from khqr.md5 import md5 as md5
 from khqr.tlv import crc, tlv
 
 CURRENCY = {"USD": "840", "KHR": "116"}
+MERCHANT_NAME = "Ratanak Online Shop"
 
 
 def generate(account_id: str, currency: str, amount: Decimal,
@@ -37,7 +38,7 @@ def generate(account_id: str, currency: str, amount: Decimal,
         + tlv("53", CURRENCY[currency])
         + tlv("54", formatted)
         + tlv("58", "KH")
-        + tlv("59", "Ratanak Online Shop")
+        + tlv("59", MERCHANT_NAME)
         + tlv("60", "Phnom Penh")
         + tlv("62", tlv("01", bill_number))
         + tlv("99", timestamps)

@@ -4,6 +4,7 @@ import {money, shopRequest} from "./api";
 const encode = bytes => btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 
 async function login() {
+  const {issuer} = await shopRequest("/config");
   const verifier = encode(crypto.getRandomValues(new Uint8Array(48)));
   const state = crypto.randomUUID();
   const challenge = encode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
@@ -12,7 +13,7 @@ async function login() {
     client_id: "checkout-web", response_type: "code", scope: "openid profile payments",
     redirect_uri: location.origin + "/checkout/", code_challenge_method: "S256", code_challenge: challenge, state,
   });
-  location.assign("http://localhost:39000/oauth2/authorize?" + params);
+  location.assign(issuer + "/oauth2/authorize?" + params);
 }
 
 export function Login({error}) {
@@ -33,7 +34,7 @@ export function SignInReturn() {
       const saved = JSON.parse(sessionStorage.getItem("pkce") || "null");
       sessionStorage.removeItem("pkce");
       if (!saved || saved.state !== params.get("state") || !params.get("code")) throw new Error("Sign-in expired. Try again.");
-      const data = await shopRequest("/login", {method:"POST",body:{code:params.get("code"),verifier:saved.verifier}});
+      const data = await shopRequest("/login", {method:"POST",body:{code:params.get("code"),verifier:saved.verifier,redirect_uri:location.origin+"/checkout/"}});
       sessionStorage.setItem("access_token",data.access_token);
       location.replace("/checkout/" + saved.destination);
     }
@@ -73,7 +74,15 @@ export default function Shop() {
       location.assign("/checkout/?order_id="+encodeURIComponent(order.id));
     } catch(e) {setError(e.message);setBusy(false);}
   }
-  if (!profile) return error ? <Login error={error}/> : <p role="status">Loading your profile…</p>;
+  if (!profile && error) {
+    if (!sessionStorage.getItem("access_token")) return <Login error={error}/>;
+    return <section className="entry">
+      <h1>Store unavailable</h1>
+      <p role="alert">{error}</p>
+      <button className="primary" onClick={() => location.reload()}>Retry</button>
+    </section>;
+  }
+  if (!profile) return <p role="status">Loading your profile…</p>;
   return <div className="store">
     <section className="catalog">
       <p className="profile">{profile.givenName} {profile.familyName} · {profile.username}</p>

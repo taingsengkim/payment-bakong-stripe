@@ -102,7 +102,7 @@ The ten Bakong methods are in `app/clients/bakong.py`. The storefront uses the S
 
 ## Full storefront
 
-Start the Spring checkout services using the companion project's instructions. Set ORDER_PAYMENT_SECRET to the same private value in both .env files. For order-based checkout, start the payment service with Docker Compose and go to [the storefront](http://127.0.0.1:8001/checkout/). Sign in with the local checkout account from the Spring project. Choose the USD 0.50 ISTAD sticker for a small payment test.
+Start the Spring checkout services using the companion project's instructions. Set ORDER_PAYMENT_SECRET to the same private value in both .env files. For order-based checkout, start the payment service with Docker Compose and go to [the storefront](http://127.0.0.1:8001/checkout/). Sign in using the account registered with the running IAM service. The current my-iam service listens on port 9000. For the earlier class-code profile on port 39000, set IAM_ISSUER=http://localhost:39000 and CONTAINER_IAM_URL=http://host.docker.internal:39000 in .env. Choose the USD 0.50 ISTAD sticker for a small payment test.
 
 The website uses OAuth authorization code with PKCE. The payment service checks the JWT signature, issuer, audience, expiration and payments scope. Spring verifies order ownership. The browser submits product IDs and quantities. Spring calculates the total, saves the order and supplies the price to FastAPI. Verified payments update the order through the authenticated internal callback. The webhook itself uses Stripe's signature.
 

@@ -3,8 +3,8 @@ services:
     build: .
     environment:
       ORDER_PAYMENT_SECRET: ${ORDER_PAYMENT_SECRET:-}
-      IAM_ISSUER: ${IAM_ISSUER:-http://localhost:39000}
-      IAM_URL: http://host.docker.internal:39000
+      IAM_ISSUER: ${IAM_ISSUER:-http://localhost:9000}
+      IAM_URL: ${CONTAINER_IAM_URL:-http://host.docker.internal:9000}
       PRODUCT_SERVICE_URL: http://host.docker.internal:9090
       CUSTOMER_SERVICE_URL: http://host.docker.internal:9091
       STRIPE_DIAGNOSTICS: ${STRIPE_DIAGNOSTICS:-true}
