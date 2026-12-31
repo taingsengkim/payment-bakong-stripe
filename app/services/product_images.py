@@ -1,4 +1,3 @@
-from collections.abc import Iterable
 from io import BytesIO
 from time import time_ns
 from uuid import UUID
@@ -54,13 +53,6 @@ async def save_image(session: AsyncSession, product_id: UUID, content: bytes) ->
     await session.merge(ProductImage(product_id=product_id, content=webp, updated_ms=updated_ms))
     await session.commit()
     return image_url(product_id, updated_ms)
-
-
-async def image_urls(session: AsyncSession, product_ids: Iterable[UUID]) -> dict[UUID, str]:
-    query = select(ProductImage.product_id, ProductImage.updated_ms).where(
-        ProductImage.product_id.in_(list(product_ids))
-    )
-    return {row.product_id: image_url(row.product_id, row.updated_ms) for row in await session.execute(query)}
 
 
 async def load_image(session: AsyncSession, product_id: UUID) -> bytes:

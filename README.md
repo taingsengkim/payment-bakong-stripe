@@ -163,7 +163,7 @@ Stripe needs an order total of at least USD 0.50.
 
 ### Product photos
 
-Sign in with an account that has the `ADMIN` role in IAM and choose **Add photo** on a product. JPG, PNG and WebP files up to 5 MB are accepted. The service checks the role in the access token, resizes the photo to at most 1200 pixels, removes camera metadata and stores it as WebP in the payment database. Product names and prices still come from Spring. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
+Sign in with an account that has the `ADMIN` role in IAM and choose **Add photo** on a product. JPG, PNG and WebP files up to 5 MB are accepted. The service checks the role in the access token, resizes the photo to at most 1200 pixels, removes camera metadata and stores it as WebP in the payment database. It then saves the link in Business Service (`PUT /api/products/{id}/image-url`), which returns it as `imageUrl` with the product. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
 
 | Method | Route | Access |
 |---|---|---|

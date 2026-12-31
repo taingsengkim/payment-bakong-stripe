@@ -11,6 +11,7 @@ from app.schemas.orders import OrderTotal
 from app.services import product_images
 
 router = APIRouter(prefix="/api/shop", tags=["Storefront"])
+ProductAdmin = Annotated[str, Depends(product_admin)]
 
 
 class CodeExchange(BaseModel):
@@ -82,6 +83,8 @@ async def call(request: Request, method: str, url: str, **kwargs):
                 raise HTTPException(404, "Business Service is missing the product catalog route.")
             if url.endswith("/api/customers/me"):
                 raise HTTPException(404, "Customer Service is missing the profile route.")
+            if url.endswith("/image-url"):
+                raise HTTPException(503, "Restart Business Service to load the product photo endpoint.")
             raise HTTPException(404, "Requested resource was not found.")
         if result.status_code == 405 and url.endswith("/api/products"):
             raise HTTPException(503, "Restart Business Service to load the create-product endpoint.")
@@ -135,22 +138,14 @@ async def login(body: CodeExchange, request: Request, settings: Config, response
     return Login(access_token=result["access_token"])
 
 
-async def with_images(session, items: list[Product]) -> list[Product]:
-    urls = await product_images.image_urls(session, [item.id for item in items])
-    for item in items:
-        item.imageUrl = urls.get(item.id)
-    return items
-
-
 @router.get("/products")
-async def products(request: Request, settings: Config, session: Session) -> list[Product]:
-    data = await call(request, "GET", settings.product_service_url + "/api/products")
-    return await with_images(session, [Product.model_validate(item) for item in data])
+async def products(request: Request, settings: Config) -> list[Product]:
+    return await call(request, "GET", settings.product_service_url + "/api/products")
 
 
 @router.post("/products", status_code=201)
 async def create_product(
-    body: NewProduct, request: Request, settings: Config, token: Annotated[str, Depends(product_admin)]
+    body: NewProduct, request: Request, settings: Config, token: ProductAdmin
 ) -> Product:
     """Create a product in the Business Service. Requires the ADMIN role."""
     return await call(request, "POST", settings.product_service_url + "/api/products",
@@ -158,9 +153,15 @@ async def create_product(
 
 
 @router.get("/products/{product_id}")
-async def product(product_id: UUID, request: Request, settings: Config, session: Session) -> Product:
-    data = await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
-    return (await with_images(session, [Product.model_validate(data)]))[0]
+async def product(product_id: UUID, request: Request, settings: Config) -> Product:
+    return await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
+
+
+async def set_image_url(request: Request, product_id: UUID, url: str | None, token: str) -> None:
+    """Business Service owns the product, so it keeps the link. This service keeps the photo file."""
+    base = request.app.state.settings.product_service_url
+    await call(request, "PUT", f"{base}/api/products/{product_id}/image-url",
+               json={"imageUrl": url}, headers=auth(token))
 
 
 IMAGE_UPLOAD = {"requestBody": {"required": True, "content": {
@@ -169,18 +170,24 @@ IMAGE_UPLOAD = {"requestBody": {"required": True, "content": {
 }}}
 
 
-@router.put("/products/{product_id}/image", dependencies=[Depends(product_admin)], openapi_extra=IMAGE_UPLOAD)
+@router.put("/products/{product_id}/image", openapi_extra=IMAGE_UPLOAD)
 async def upload_product_image(
-    product_id: UUID, request: Request, settings: Config, session: Session
+    product_id: UUID, request: Request, settings: Config, session: Session, token: ProductAdmin
 ) -> ProductImageLink:
     """Add or replace a product photo. Send the JPG, PNG or WebP file (up to 5 MB) as the request body."""
     content = await product_images.read_upload(request)
     await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
-    return ProductImageLink(imageUrl=await product_images.save_image(session, product_id, content))
+    url = await product_images.save_image(session, product_id, content)
+    await set_image_url(request, product_id, url, token)
+    return ProductImageLink(imageUrl=url)
 
 
-@router.delete("/products/{product_id}/image", status_code=204, dependencies=[Depends(product_admin)])
-async def remove_product_image(product_id: UUID, session: Session) -> None:
+@router.delete("/products/{product_id}/image", status_code=204)
+async def remove_product_image(
+    product_id: UUID, request: Request, session: Session, token: ProductAdmin
+) -> None:
+    # Remove the link first, so the store never points to a missing photo.
+    await set_image_url(request, product_id, None, token)
     await product_images.delete_image(session, product_id)
 
 
