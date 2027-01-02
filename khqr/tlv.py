@@ -17,3 +17,10 @@ def crc(text: str) -> str:
                 remainder <<= 1
             remainder &= 0xFFFF
     return f"{remainder:04X}"
+
+
+
+# 54 04 0.50
+# │  │  └── value: the amount
+# │  └───── length: 4 characters
+# └──────── tag: 54 means amount
