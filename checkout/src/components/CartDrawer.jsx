@@ -3,7 +3,7 @@ import { ShoppingBag, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { useCart } from "../context/CartContext";
 import { useCartDrawer } from "../hooks/useCartDrawer";
-import { useProducts } from "../hooks/useProducts";
+import { useCartItems } from "../hooks/useCartItems";
 import { placeOrder } from "../lib/api";
 import { money } from "../lib/format";
 import { useSignedIn } from "../lib/session";
@@ -17,15 +17,12 @@ import ErrorMessage from "./ErrorMessage";
 
 export default function CartDrawer() {
   const t = useText();
-  const { data: products = [] } = useProducts();
-  const { quantities, clear } = useCart();
+  const items = useCartItems();
+  const { clear } = useCart();
   const { open, hide } = useCartDrawer();
   const { pathname } = useLocation();
   const signedIn = useSignedIn();
   const navigate = useNavigate();
-  const items = products
-    .filter((product) => quantities[product.id])
-    .map((product) => ({ ...product, quantity: quantities[product.id] }));
   const total = items.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
 
   const order = useMutation({

@@ -154,33 +154,25 @@ npm run dev
 npm run lint
 ```
 
-### Add a product
+### Manage products
 
-Sign in with an account that has the `ADMIN` role and choose **Add product** in the store, or call the API. The payment service checks the role and forwards the request to `POST /api/products` in the Spring Business Service, which checks it again and saves the product. `businessId` is optional.
+Sign in with an account that has the `ADMIN` role. Use **Add product**, or the edit and remove buttons on a product. The payment service checks the role and forwards the request to Business Service, which checks it again and saves the change.
+
+| Method | Route | Result |
+|---|---|---|
+| POST | /api/shop/products | Creates a product. `businessId` and `imageUrl` are optional. |
+| PUT | /api/shop/products/{product_id} | Replaces the name, price and image link |
+| DELETE | /api/shop/products/{product_id} | Hides the product. Earlier orders are kept. |
 
 ```http
-POST /api/shop/products
+PUT /api/shop/products/<product id>
 Content-Type: application/json
 Authorization: Bearer <access token>
 
-{"name":"AirPods Pro","price":"249.00"}
+{"name":"AirPods Pro","price":"239.00","imageUrl":"https://example.com/airpods.png"}
 ```
 
-Stripe needs an order total of at least USD 0.50.
-
-### Product images
-
-Products use image links. The service does not store image files. Sign in with an account that has the `ADMIN` role, choose the image button on a product and paste a link that starts with `https://`. Business Service saves it in `product_image_url` and returns it as `imageUrl`. New products can include `imageUrl` too. Use images that you have permission to show.
-
-```http
-PUT /api/shop/products/<product id>/image
-Content-Type: application/json
-Authorization: Bearer <access token>
-
-{"imageUrl":"https://example.com/airpods.png"}
-```
-
-Send `null` to remove the image. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
+Products use image links. The service does not store image files. Use images that you have permission to show. A new price applies to new orders only. Stripe needs an order total of at least USD 0.50. Set `PRODUCT_ADMIN_ROLE` when running locally to use a different role.
 
 ### Local webhook forwarding with Docker
 

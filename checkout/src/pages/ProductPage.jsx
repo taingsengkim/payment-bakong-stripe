@@ -1,7 +1,7 @@
 import { ArrowLeft, CreditCard, QrCode } from "lucide-react";
 import { Link, useParams } from "react-router";
 import AddToCartButton from "../components/AddToCartButton";
-import PhotoControls from "../components/PhotoControls";
+import ProductControls from "../components/ProductControls";
 import ProductPhoto from "../components/ProductPhoto";
 import { useCart } from "../context/CartContext";
 import { useCartDrawer } from "../hooks/useCartDrawer";
@@ -41,7 +41,7 @@ export default function ProductPage() {
               <li><QrCode aria-hidden="true" />{t.payBakong}</li>
               <li><CreditCard aria-hidden="true" />{t.payStripe}</li>
             </ul>
-            {isAdmin && <PhotoControls product={product} />}
+            {isAdmin && <ProductControls product={product} />}
           </div>
         </article>
       )}

@@ -1,6 +1,6 @@
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { Link, Outlet, ScrollRestoration, useMatch } from "react-router";
-import { useCart } from "../context/CartContext";
+import { useCartItems } from "../hooks/useCartItems";
 import { useCartDrawer } from "../hooks/useCartDrawer";
 import { useSignedIn } from "../lib/session";
 import CartDrawer from "./CartDrawer";
@@ -12,7 +12,7 @@ import { useText } from "../lib/i18n";
 
 function CartButton() {
   const t = useText();
-  const { count } = useCart();
+  const count = useCartItems().reduce((sum, item) => sum + item.quantity, 0);
   const { show } = useCartDrawer();
   return (
     <button className="outline cart-button" onClick={show} aria-label={t.openCart(count)}>

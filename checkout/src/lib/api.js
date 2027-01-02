@@ -43,8 +43,9 @@ export const getProfile = ({ signal }) => request("/shop/me", { signal });
 export const getProducts = ({ signal }) => request("/shop/products", { signal });
 export const getProduct = (productId, signal) => request("/shop/products/" + id(productId), { signal });
 export const createProduct = (json) => request("/shop/products", { method: "POST", json });
-export const setImage = (productId, imageUrl) =>
-  request("/shop/products/" + id(productId) + "/image", { method: "PUT", json: { imageUrl } });
+export const updateProduct = ({ id: productId, ...json }) =>
+  request("/shop/products/" + id(productId), { method: "PUT", json });
+export const removeProduct = (productId) => send("/shop/products/" + id(productId), { method: "DELETE" });
 export const placeOrder = (items) => request("/shop/orders", { method: "POST", json: { items } });
 
 export const getOrder = (orderId, signal) => request("/payments/checkout/" + id(orderId), { signal });

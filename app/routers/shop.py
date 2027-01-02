@@ -37,17 +37,15 @@ ImageUrl = Annotated[str, StringConstraints(
 )]
 
 
-class NewProduct(BaseModel):
+class ProductUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=255, examples=["AirPods Pro"])
     price: Decimal = Field(gt=0, le=Decimal("999999.99"), decimal_places=2, examples=["249.00"])
-    businessId: UUID | None = Field(default=None, examples=[None], description="Defaults to the ISTAD business.")
     imageUrl: ImageUrl | None = Field(default=None, examples=["https://example.com/airpods.png"])
 
 
-class ProductImage(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    imageUrl: ImageUrl | None = Field(description="A web address or store path. Use null to remove the image.")
+class NewProduct(ProductUpdate):
+    businessId: UUID | None = Field(default=None, examples=[None], description="Defaults to the ISTAD business.")
 
 
 class Customer(BaseModel):
@@ -91,21 +89,19 @@ async def call(request: Request, method: str, url: str, **kwargs):
                 raise HTTPException(404, "Business Service is missing the product catalog route.")
             if url.endswith("/api/customers/me"):
                 raise HTTPException(404, "Customer Service is missing the profile route.")
-            if url.endswith("/image-url"):
-                raise HTTPException(503, "Restart Business Service to load the product photo endpoint.")
             raise HTTPException(404, "Requested resource was not found.")
-        if result.status_code == 405 and url.endswith("/api/products"):
-            raise HTTPException(503, "Restart Business Service to load the create-product endpoint.")
+        if result.status_code == 405 and "/api/products" in url:
+            raise HTTPException(503, "Restart Business Service to load the latest product endpoints.")
         if result.status_code in (401, 403):
             raise HTTPException(result.status_code, "Your account cannot access this resource.")
         if result.status_code in (400, 409):
             if url.endswith("/oauth2/token"):
                 raise HTTPException(400, "Sign-in expired. Please sign in again.")
-            if url.endswith("/api/products"):
+            if "/api/products" in url:
                 raise HTTPException(result.status_code, "Check the product name and price.")
             raise HTTPException(result.status_code, "Check the items in your cart and try again.")
         result.raise_for_status()
-        return result.json()
+        return result.json() if result.content else None
     except httpx.ConnectError:
         raise HTTPException(503, f"{service} is unreachable. Check that it is running.") from None
     except httpx.TimeoutException:
@@ -156,11 +152,8 @@ async def create_product(
     body: NewProduct, request: Request, settings: Config, token: ProductAdmin
 ) -> Product:
     """Create a product in the Business Service. Requires the ADMIN role."""
-    product = await call(request, "POST", settings.product_service_url + "/api/products",
-                         json=body.model_dump(mode="json", exclude={"imageUrl"}), headers=auth(token))
-    if body.imageUrl:
-        product = await save_image_url(request, settings, product["id"], body.imageUrl, token)
-    return product
+    return await call(request, "POST", settings.product_service_url + "/api/products",
+                      json=body.model_dump(mode="json"), headers=auth(token))
 
 
 @router.get("/products/{product_id}")
@@ -168,17 +161,19 @@ async def product(product_id: UUID, request: Request, settings: Config) -> Produ
     return await call(request, "GET", settings.product_service_url + f"/api/products/{product_id}")
 
 
-async def save_image_url(request: Request, settings: Config, product_id: UUID | str, url: str | None, token: str):
-    return await call(request, "PUT", f"{settings.product_service_url}/api/products/{product_id}/image-url",
-                      json={"imageUrl": url}, headers=auth(token))
-
-
-@router.put("/products/{product_id}/image")
-async def set_product_image(
-    product_id: UUID, body: ProductImage, request: Request, settings: Config, token: ProductAdmin
+@router.put("/products/{product_id}")
+async def update_product(
+    product_id: UUID, body: ProductUpdate, request: Request, settings: Config, token: ProductAdmin
 ) -> Product:
-    """Set, change or remove a product's image link. Requires the ADMIN role."""
-    return await save_image_url(request, settings, product_id, body.imageUrl, token)
+    """Replace a product's name, price and image link. Leave out imageUrl to remove the image."""
+    return await call(request, "PUT", settings.product_service_url + f"/api/products/{product_id}",
+                      json=body.model_dump(mode="json"), headers=auth(token))
+
+
+@router.delete("/products/{product_id}", status_code=204)
+async def remove_product(product_id: UUID, request: Request, settings: Config, token: ProductAdmin) -> None:
+    """Hide a product from the store. Earlier orders are kept."""
+    await call(request, "DELETE", settings.product_service_url + f"/api/products/{product_id}", headers=auth(token))
 
 
 @router.get("/me")

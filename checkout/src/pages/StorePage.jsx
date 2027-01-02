@@ -1,10 +1,10 @@
 import { Plus, Search } from "lucide-react";
 import { useState } from "react";
-import AddProductForm from "../components/AddProductForm";
 import FeaturedProduct from "../components/FeaturedProduct";
 import Modal from "../components/Modal";
 import ProductCard from "../components/ProductCard";
-import { useProducts } from "../hooks/useProducts";
+import ProductForm from "../components/ProductForm";
+import { useAddProduct, useProducts } from "../hooks/useProducts";
 import { useProfile } from "../hooks/useProfile";
 import { useText } from "../lib/i18n";
 import ErrorMessage from "../components/ErrorMessage";
@@ -17,6 +17,7 @@ export default function StorePage() {
   const { data: products } = useProducts();
   const { isAdmin, error } = useProfile();
   const [search, setSearch] = useState("");
+  const add = useAddProduct();
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(null);
   const query = search.trim().toLowerCase();
@@ -49,8 +50,8 @@ export default function StorePage() {
         {matches.map((product) => <ProductCard key={product.id} product={product} isAdmin={isAdmin} />)}
       </div>
       <Modal open={isAdmin && adding} onClose={() => setAdding(false)} label={t.addProductTitle} className="center">
-        <AddProductForm onClose={() => setAdding(false)}
-          onAdded={(result) => { setAdding(false); setAdded(result); }} />
+        <ProductForm title={t.addProductTitle} action={t.addProduct} save={add} onClose={() => setAdding(false)}
+          onSaved={(product) => { setAdding(false); setAdded(product); }} />
       </Modal>
     </>
   );

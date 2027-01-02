@@ -20,10 +20,11 @@ export default {
 
   addProduct: "បន្ថែមទំនិញ", addProductTitle: "បន្ថែមទំនិញថ្មី", added: (name) => "បានបន្ថែម " + name + "។",
   name: "ឈ្មោះ", price: "តម្លៃ (USD)",
-  adding: "កំពុងបន្ថែម…", cancel: "បោះបង់", addPhoto: "បន្ថែមរូបភាព", changePhoto: "ប្ដូររូបភាព", removePhoto: "លុបរូបភាព",
-  photoOf: (action, name) => action + " " + name, saving: "កំពុងរក្សាទុក…", removePhotoTitle: "លុបរូបភាព?",
-  removePhotoText: (name) => name + " នឹងបង្ហាញរូបជំនួស រហូតដល់អ្នកបន្ថែមរូបភាពថ្មី។",
-  imageLink: "តំណរូបភាព", imageLinkOptional: "តំណរូបភាព (មិនចាំបាច់)", imagePreview: "រូបភាពមើលជាមុន", save: "រក្សាទុក",
+  cancel: "បោះបង់",
+  saving: "កំពុងរក្សាទុក…", editProduct: "កែទំនិញ", editNamed: (name) => "កែ " + name,
+  removeProduct: "ដកទំនិញចេញ", removeNamed: (name) => "ដក " + name + " ចេញ", removeTitle: "ដកទំនិញនេះចេញ?",
+  removeText: (name) => name + " នឹងលែងបង្ហាញក្នុងហាង។ ការបញ្ជាទិញមុនៗនៅដដែល។",
+  imageLinkOptional: "តំណរូបភាព (មិនចាំបាច់)", imagePreview: "រូបភាពមើលជាមុន", save: "រក្សាទុក",
   imageLinkHelp: "សូមបញ្ចូលតំណដែលចាប់ផ្ដើមដោយ https://", imageLinkFailed: "តំណនេះមិនអាចបើកជារូបភាពបានទេ។",
 
   signInTitle: "សូមចូលគណនីដើម្បីបន្ត", signInText: "ប្រើគណនី ISTAD របស់អ្នក ដើម្បីបញ្ជាទិញ និងទូទាត់។",

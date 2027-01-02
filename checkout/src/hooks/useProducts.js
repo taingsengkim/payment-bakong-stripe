@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createProduct, getProduct, getProducts, setImage } from "../lib/api";
+import { createProduct, getProduct, getProducts, removeProduct, updateProduct } from "../lib/api";
 
 const key = ["products"];
 
@@ -20,4 +20,16 @@ function useProductMutation(mutationFn) {
 }
 
 export const useAddProduct = () => useProductMutation(createProduct);
-export const useSetImage = () => useProductMutation(({ productId, imageUrl }) => setImage(productId, imageUrl));
+export const useUpdateProduct = () => useProductMutation(updateProduct);
+
+export function useRemoveProduct() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: removeProduct,
+    // Only the list is loaded again. The removed product's own page would answer 404.
+    onSuccess: (_, productId) => {
+      client.setQueryData(key, (products) => products?.filter((product) => product.id !== productId));
+      client.invalidateQueries({ queryKey: key, exact: true });
+    },
+  });
+}

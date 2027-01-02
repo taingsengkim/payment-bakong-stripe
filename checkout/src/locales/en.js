@@ -20,10 +20,11 @@ export default {
 
   addProduct: "Add product", addProductTitle: "Add a product", added: (name) => name + " was added.",
   name: "Name", price: "Price (USD)",
-  adding: "Adding…", cancel: "Cancel", addPhoto: "Add image", changePhoto: "Change image", removePhoto: "Remove image",
-  photoOf: (action, name) => action + " of " + name, saving: "Saving…", removePhotoTitle: "Remove image?",
-  removePhotoText: (name) => name + " will show a placeholder until you add another image.",
-  imageLink: "Image link", imageLinkOptional: "Image link (optional)", imagePreview: "Image preview", save: "Save",
+  cancel: "Cancel",
+  saving: "Saving…", editProduct: "Edit product", editNamed: (name) => "Edit " + name,
+  removeProduct: "Remove product", removeNamed: (name) => "Remove " + name, removeTitle: "Remove this product?",
+  removeText: (name) => name + " will no longer appear in the store. Earlier orders are kept.",
+  imageLinkOptional: "Image link (optional)", imagePreview: "Image preview", save: "Save",
   imageLinkHelp: "Enter a link that starts with https://", imageLinkFailed: "This link does not open as an image.",
 
   signInTitle: "Sign in to continue", signInText: "Use your ISTAD account to place an order and pay.",

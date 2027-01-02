@@ -11,7 +11,6 @@ export function CartProvider({ children }) {
 
   const cart = useMemo(() => ({
     quantities,
-    count: Object.values(quantities).reduce((sum, quantity) => sum + quantity, 0),
     change: (productId, delta) => setQuantities((current) => ({
       ...current,
       [productId]: Math.min(MAX_QUANTITY, Math.max(0, (current[productId] ?? 0) + delta)),
